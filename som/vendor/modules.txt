@@ -4,8 +4,8 @@ github.com/jackc/pgpassfile
 # github.com/jackc/pgservicefile v0.0.0-20240606120523-5a60cdf6a761
 ## explicit; go 1.14
 github.com/jackc/pgservicefile
-# github.com/jackc/pgx/v5 v5.7.5
-## explicit; go 1.23.0
+# github.com/jackc/pgx/v5 v5.9.2
+## explicit; go 1.25.0
 github.com/jackc/pgx/v5
 github.com/jackc/pgx/v5/internal/iobufpool
 github.com/jackc/pgx/v5/internal/pgio
@@ -21,13 +21,10 @@ github.com/jackc/pgx/v5/pgxpool
 ## explicit; go 1.19
 github.com/jackc/puddle/v2
 github.com/jackc/puddle/v2/internal/genstack
-# golang.org/x/crypto v0.37.0 => github.com/golang/crypto v0.37.0
-## explicit; go 1.23.0
-golang.org/x/crypto/pbkdf2
-# golang.org/x/sync v0.13.0 => github.com/golang/sync v0.13.0
+# golang.org/x/sync v0.17.0 => github.com/golang/sync v0.13.0
 ## explicit; go 1.23.0
 golang.org/x/sync/semaphore
-# golang.org/x/text v0.24.0 => github.com/golang/text v0.24.0
+# golang.org/x/text v0.29.0 => github.com/golang/text v0.24.0
 ## explicit; go 1.23.0
 golang.org/x/text/cases
 golang.org/x/text/internal
