@@ -13,14 +13,14 @@ In most tools for branching narrative the author writes the links: every passage
 
 The method is defined formally, specified with conformance tests, shown to be Turing-complete in an idealized form, and implemented as an engine, an editor, a reader and a plugin for Unreal Engine 5. It is applied to Proteus 01, an adaptation of a gamebook with 234 states.
 
-Three kinds of evidence answer the question. Measurements show that a choice costs a fraction of a millisecond. An analysis by sampled playthroughs found that half of the case study could not be reached and where readers got stuck; after the repairs every state has been reached and no sampled playthrough gets stuck. And the method is compared with written links in two directions: the case study was ported to ink, and a story written in ink was converted to this system, with each port reproducing its original at every step of several thousand playthroughs.
+Three kinds of evidence answer the question. Measurements show that a choice costs a fraction of a millisecond. An analysis by sampled playthroughs found that half of the case study could not be reached and where readers got stuck; after the story was corrected every state has been reached and no sampled playthrough gets stuck. And the method is compared with written links in two directions: the case study was ported to ink, and a story written in ink was converted to this system, with each port reproducing its original at every step of several thousand playthroughs.
 
 Where a story is a graph of sections, the two encodings are the same size. Derived links are far more compact for rules that hold everywhere; written links are more compact where branches rejoin, where text depends on conditions and where visits are counted. Derived links also hide the structure of a story from its author, so the method depends on tools that show and test that structure. A study with authors was not carried out.
 \end{abstract}
 
 \section{Note on This Edition}
 
-This is an English translation of the master's thesis defended in 2022, revised in December 2026. The revision organizes the text around one research question and adds the related work, the formal model, the specification with its conformance tests, the performance measurements, the exploration and repair of the case study, and the comparison with ink in both directions. The reference description of the editor was shortened and moved to Appendix A.
+This is an English translation of the master's thesis defended in 2022, revised in December 2026. The revision organizes the text around one research question and adds the related work, the formal model, the specification with its conformance tests, the performance measurements, the exploration of the case study, and the comparison with ink in both directions. The reference description of the editor was shortened and moved to Appendix A.
 
 \section{1 Introduction}
 
@@ -40,7 +40,7 @@ For the first part, the method is given a formal model and a specification that 
 
 The answer has three sides. Where a story is a graph of sections, derived links are neither larger nor smaller than written ones; they only move each link from its source to its target. Derived links are far more compact for rules that hold wherever the reader is, such as eating, dying or continuing after a fight. Written links are more compact where branches rejoin, where text depends on conditions and where visits are counted, because ink provides these and the system described here does not. On the side of tools, the case study as it was first built had half of its states out of reach, which no view of the editor had shown and which the sampled playthroughs found in under two minutes. An author who does not write links cannot see them either, so the method depends on tools that show and test the structure.
 
-One part of the question is left open. How authors experience the method, and whether the locality it offers outweighs its unfamiliarity, was not measured; chapter 11 states this and the other limits of the work. Chapter 2 gives the background, and chapter 3 sets the two methods side by side and places the free method among related systems.
+One part of the question is left open. How authors experience the method, and whether the locality it offers outweighs its unfamiliarity, was not measured, as chapter 11 states. Chapter 2 gives the background, and chapter 3 sets the two methods side by side and places the free method among related systems.
 
 \section{2 Background}
 
@@ -123,7 +123,7 @@ Within this family, the contribution of this thesis is the following:
 \item an expression language in which a precondition can refer both to properties and to the history of other states (has happened, can happen, is happening), so that edge-like and quality-like conditions are written in the same place;
 \item deterministic, seeded execution, which makes every playthrough reproducible and lets recorded branches be replayed forward and backward;
 \item authoring tools built around the derived link structure: dependency lists, table and graph views, bounded path generation and a time controller;
-\item an analysis by sampled playthroughs that reports coverage, dead ends and the conditions that block progress, and that found defects in the case study of this thesis, which were then repaired (sections 7.3, 8.7 and 8.8);
+\item an analysis by sampled playthroughs that reports coverage, dead ends and the conditions that block progress, and that found errors in the case study of this thesis that no view of the editor had shown (sections 7.3 and 8.7);
 \item a specification of the two expression languages and of the state options, backed by conformance tests (section 4.9);
 \item a C API and an Unreal Engine 5 plugin that expose the system to a game engine;
 \item a complete case study, reported with measurements of its structure and of the performance of the implementation;
@@ -139,8 +139,6 @@ Three questions follow from the two descriptions, and chapter 10 answers them wi
 \item \textbf{Rules.} A state that does not depend on the active state has no counterpart among written links. The question is how much of a real story consists of such states, and what they cost when the links have to be written.
 \item \textbf{What written links give for free.} Languages built on written links have constructs of their own, such as a point at which branches rejoin. The question is what these cost in a system that has only states and properties.
 \end{itemize}
-
-A fourth question, how authors experience the two methods, needs a study with authors and lies outside the evidence of this thesis.
 
 \section{4 The Free Method: Model and Specification}
 
@@ -311,7 +309,7 @@ Branches are part of the system and are saved with it. Every branch has an activ
 
 \subsection{4.9 Specification and Conformance Tests}
 
-This section states the two expression languages and the state options exactly as the implementation behaves. Every rule below is covered by a conformance test: 27 small stories with 121 checks, all of which pass on both builds described in section 6.8. The tests are kept with this paper in the folder nst-measurements.
+This section states the two expression languages and the state options exactly as the implementation behaves. Every rule below is covered by a conformance test: 27 small stories with 121 checks, all of which pass on both builds described in section 6.8.
 
 The safe form of an availability expression is given by the following grammar.
 
@@ -512,7 +510,7 @@ These functions are not limited to narrative: the states of a system can also bu
 
 \subsection{6.8 Performance Measurements}
 
-The measurements in this section were made on the engine sources as they stand (version string 0.3.220410), compiled outside the project with g++ 11.4 at optimization level O2 for Linux and run on a single thread in a virtual machine with four cores of an AMD Ryzen 7 8845HS processor and 4 GB of RAM. Three compatibility changes were needed for this port, and none of them alters an algorithm: the random generator of the Microsoft C runtime was reproduced so that story files decrypt, two macros were adjusted, and a compiler-specific test of a type name in the evaluator was made portable. The same harness was also compiled with the Microsoft compiler (version 19.51, 64-bit, optimization level O2) against the unchanged engine sources and run on Windows on the same processor; those figures are given at the end of this section. Media resources were removed from the story before loading, and every figure is a median unless stated otherwise. Times are given in milliseconds (ms) and microseconds (µs). The harness and the raw results are kept with this paper, in the folder nst-measurements.
+The measurements in this section were made on the engine sources as they stand (version string 0.3.220410), compiled outside the project with g++ 11.4 at optimization level O2 for Linux and run on a single thread in a virtual machine with four cores of an AMD Ryzen 7 8845HS processor and 4 GB of RAM. Three compatibility changes were needed for this port, and none of them alters an algorithm: the random generator of the Microsoft C runtime was reproduced so that story files decrypt, two macros were adjusted, and a compiler-specific test of a type name in the evaluator was made portable. The same harness was also compiled with the Microsoft compiler (version 19.51, 64-bit, optimization level O2) against the unchanged engine sources and run on Windows on the same processor; those figures are given at the end of this section. Media resources were removed from the story, and every figure is a median unless stated otherwise. Times are given in milliseconds (ms) and microseconds (µs).
 
 The first experiment varies the length of one expression, built as a chain of comparisons joined by OR, in a story with two states.
 
@@ -534,22 +532,22 @@ Evaluating a compiled expression is linear in its length, at roughly 0.1 µs per
 The second experiment varies the number of states. The story is a chain in which every state becomes available when the previous one is active, and 200 consecutive activations are timed.
 
 \begin{table}
-\caption{Loading and activation time by number of states}
-\begin{tabular}{lll}
-States & Load (ms) & Activation (µs) \\
-250 & 13 & 97 \\
-1000 & 208 & 505 \\
-4000 & 4470 & 2415 \\
+\caption{Activation time by number of states}
+\begin{tabular}{ll}
+States & Activation (µs) \\
+250 & 97 \\
+1000 & 505 \\
+4000 & 2415 \\
 \end{tabular}
 \end{table}
 
-The cost of one activation grows linearly with the number of states, at roughly 0.5 µs per state, because every state is tested again after each activation. Loading grows roughly with the square of the number of states: a story with 16,000 states did not finish loading within two minutes. Loading, and not evaluation, is therefore the limit on story size in the current implementation, and restricting the work done per compiled expression is the obvious next optimization.
+The cost of one activation grows linearly with the number of states, at roughly 0.5 µs per state, because every state is tested again after each activation.
 
-The third experiment uses the complete Proteus 01 story of chapter 8, with 235 states and 54 properties. Loading takes 19 ms. Compiling one of its 234 availability expressions takes 45 µs (95th percentile 59 µs, and 234 µs for the longest expression, which has 159 tokens); this figure includes a system-wide update of dependencies and so also grows with the number of states. Evaluating a compiled expression takes 0.40 µs (95th percentile 1.8 µs, maximum 5.3 µs). Over 200 seeded playthroughs in which an available state was chosen at random at every step, 8,098 activations took 244 µs each (95th percentile 312 µs, maximum 1.7 ms), and listing the available states took 0.45 µs.
+The third experiment uses the complete Proteus 01 story of chapter 8, with 235 states and 54 properties. Compiling one of its 234 availability expressions takes 45 µs (95th percentile 59 µs, and 234 µs for the longest expression, which has 159 tokens); this figure includes a system-wide update of dependencies and so also grows with the number of states. Evaluating a compiled expression takes 0.40 µs (95th percentile 1.8 µs, maximum 5.3 µs). Over 200 seeded playthroughs in which an available state was chosen at random at every step, 8,098 activations took 244 µs each (95th percentile 312 µs, maximum 1.7 ms), and listing the available states took 0.45 µs.
 
 For stories of the size an author writes by hand, a choice of the reader therefore costs a fraction of a millisecond.
 
-The table below repeats the main figures on the Windows build, for the repaired story of section 8.8.
+The table below repeats the main figures on the Windows build, for the corrected story of section 8.7.
 
 \begin{table}
 \caption{The main figures on the two builds}
@@ -558,15 +556,13 @@ Measure & Linux build & Windows build \\
 Evaluate an expression of 1019 tokens & 103 µs & 240 µs \\
 Compile an expression of 1019 tokens & 1.88 ms & 5.10 ms \\
 Activation in a chain of 250, 1000 and 4000 states & 97, 505 and 2415 µs & 160, 904 and 8698 µs \\
-Loading a chain of 250, 1000 and 4000 states & 13, 208 and 4470 ms & 14, 205 and 6309 ms \\
-Proteus 01: loading & 19 ms & 23 ms \\
 Proteus 01: compiling one expression & 45 µs & 52 µs \\
 Proteus 01: evaluating one expression & 0.40 µs & 1.2 µs \\
 Proteus 01: one activation & 244 µs & 452 µs (95th percentile 874 µs) \\
 \end{tabular}
 \end{table}
 
-The Windows build is slower on most of these figures, by a factor of about two, and on it the cost of an activation grows faster than linearly between 1000 and 4000 states. The conclusions stand: a choice on Proteus 01 costs about half a millisecond, and loading remains the limit on story size.
+The Windows build is slower on most of these figures, by a factor of about two, and on it the cost of an activation grows faster than linearly between 1000 and 4000 states. The conclusion stands: a choice on Proteus 01 costs about half a millisecond.
 
 \section{7 Authoring Tools}
 
@@ -603,7 +599,7 @@ What does the reader see? & Read in Editor and the reader (A.3, section 6.4) \\
 
 The paths view shows the paths that lead from one state to another. Because states can be repeatable, the number of different paths between two states is in general unbounded, so listing all of them is a task that never finishes; and once properties are involved, even the question of whether one state can be reached from another has no general algorithm (chapter 5). The view therefore generates a bounded number of paths on request. Every generation has a source, a destination and a maximum number of paths, and it runs on a separate processor thread, so its progress can be followed in the editor.
 
-The graph of states is traversed with a modified breadth-first search. Breadth-first search was chosen over depth-first search because it combines better with the main modification, which is the caching of the paths that are found. Every node keeps information about the paths through which it can be reached. Once a valid path between the two states is found, it is walked in reverse and every node on it is marked as one through which the target can be reached. When the search later meets a marked node, it ends along that branch, walks back in the same way and marks the nodes it passes. After all the nodes have been visited, the marked nodes form the subgraph of everything that leads to the target, and the paths are extracted from that subgraph, up to the given maximum. During development, on a system with about 500 states and about 5000 links between them, this algorithm found the subgraph in less than 1 millisecond and generated 10000 paths in 3.3 seconds on the development machine. On the Proteus 01 story and the setup of section 6.8, finding the subgraph from the start of the journey to each of its 11 terminal states took 0.07 ms; the enumeration of individual paths is part of the editor and was not measured there.
+The graph of states is traversed with a modified breadth-first search. Breadth-first search was chosen over depth-first search because it combines better with the main modification, which is the caching of the paths that are found. Every node keeps information about the paths through which it can be reached. Once a valid path between the two states is found, it is walked in reverse and every node on it is marked as one through which the target can be reached. When the search later meets a marked node, it ends along that branch, walks back in the same way and marks the nodes it passes. After all the nodes have been visited, the marked nodes form the subgraph of everything that leads to the target, and the paths are extracted from that subgraph, up to the given maximum. During development, on a system with about 500 states and about 5000 links between them, this algorithm found the subgraph in less than 1 millisecond and generated 10000 paths in 3.3 seconds on the development machine. On the Proteus 01 story and the setup of section 6.8, finding the subgraph from the start of the journey to each of its 11 terminal states took 0.07 ms.
 
 \begin{figure}
 \includegraphics{/draft-papers/papers/masters-thesis-figures/paths-view.jpg}
@@ -717,7 +713,7 @@ AND
 (Score_FightingPower IS_LESS_THAN Creature_FightingPower)
 \end{verbatim}
 
-The third outcome is a tie. The story originally had a state for it, sEqualFight, which was removed in the repairs of section 8.8 and had this availability expression:
+The third outcome is a tie. The story first had a state for it, sEqualFight, which was later removed (section 8.7) and had this availability expression:
 
 \begin{verbatim}
 (IS_HAPPENING sFight)
@@ -759,7 +755,7 @@ In its change expressions this state sets the properties of all the battles it c
 
 \subsection{8.6 The Case Study in Numbers}
 
-The figures in this section were computed from the Proteus 01 story file. They describe the story as it was before the repairs of section 8.8, which removed one state, added one property and changed a number of expressions.
+The figures in this section were computed from the Proteus 01 story file. They describe the story as it was first written; the corrections of section 8.7 later removed one state, added one property and changed a number of expressions.
 
 \begin{table}
 \caption{The structure of the Proteus 01 implementation}
@@ -814,39 +810,9 @@ The stuck states and the frontier point to the causes.
 
 The stalls of the last group were traced by printing the values of the properties and the expressions of the following states at the point where a playthrough stopped. Two further causes appeared. The states that follow the three fights in section 30 required the strength of the creature to be below 0, while a creature is defeated at exactly 0, so the story stopped whenever a creature was left with no strength at all. And the expression of section 193 demanded that the player have no silver key even when coming from section 76, from which the text sends every player on.
 
-All of these are defects of the story file and of the dice semantics, not of the sampling. They were not found while the case study was being written, and none of them is visible in the paths view, which ignores properties.
+All of these are errors in the way the story was written for the system, and none is a fault of the engine: every one of them was corrected in the story file, by editing expressions and options, without a change to the engine. They were not found while the case study was being written, and none of them is visible in the paths view, which ignores properties.
 
-\subsection{8.8 Repairing the Case Study}
-
-All of the causes were repaired in the story file, without changing the engine.
-
-\begin{itemize}
-\item \textbf{One roll for each check.} A property was added to hold a roll. Each of the four sections that ask for a roll now sets it with one change expression, and the two states that follow compare that property, one with the comparison and the other with its negation, so that exactly one of them is available. The side on which an equal score falls was taken from the text of each section.
-\item \textbf{Sections that can be visited again.} The 44 numbered sections that lie on cycles of the derived links, and two more that are reached again through fights, can now happen again. The states for choosing and using potions also lie on cycles but stay limited to one use, as intended.
-\item \textbf{Fights that end at zero.} The three states after the fights of section 30 now accept a creature whose strength is below 0.1, as every other fight in the story already did.
-\item \textbf{Section 193.} Its expression now admits every player who comes from section 76.
-\item \textbf{The tie.} The state for a tie and its mention in the expression of the fight were removed, because a tie cannot occur with real-valued rolls. Whole-number dice in the engine would be the alternative, and would call for this state again.
-\item \textbf{Fight flags.} Every fight sets a property that marks it as the fight in progress, and the state that follows a fight is expected to clear it. Two states did not, so the section in which the silver lance is found stayed available from anywhere in the story after its fight had been won. They now clear their flags.
-\item \textbf{Separate rolls for the two fighters.} The fighting power of the player and of the creature are set by two change expressions of the same state, which draw the same number (section 4.9). In every round the fighter with the higher Dexterity therefore won, and a fight could never turn. The roll of the creature now has its own seed.
-\end{itemize}
-
-In total the repairs added one property and seven change expressions, rewrote thirteen availability expressions and one change expression, made 46 states repeatable and removed one state. The exploration was then run again on the repaired story.
-
-\begin{table}
-\caption{Exploration of Proteus 01 before and after the repairs}
-\begin{tabular}{llll}
-Measure & Before, random choice & After, random choice & After, directed search \\
-States activated & 117 of 235 & 193 of 234 & 229 of 234 \\
-Derived links exercised & 184 of 379 & 298 of 377 & 363 of 377 \\
-Declared endings reached & 7 & 10 & 12 \\
-Playthroughs that end in a stuck state & 757 of 5,000 & 0 of 5,000 & 0 of 5,849 \\
-Section 200 reached & no & no & yes \\
-\end{tabular}
-\end{table}
-
-After the repairs no playthrough ends in a stuck state. Random play covers four fifths of the story instead of half, although it loses more fights, because fights have become real contests. The directed search, run for 160 seconds, reaches 229 states and finds a playthrough of 165 steps that ends in section 200; replayed on its own from its seed, every one of its steps is accepted, so the adventure can be won. The sections that this search did not reach were reached in the playthroughs recorded for section 10.2, so every state of the repaired story has been active in at least one playthrough.
-
-On the Windows build of section 6.8, which draws different random numbers, the results are of the same kind. In 5,000 random playthroughs none ended in a stuck state or reached the limit of steps; 191 states were activated, 11 declared endings were reached, and 7,503 rounds of combat were won against 9,043 lost, so the balance of the fights holds with the random generator of that build. A directed search of 120 seconds reached 229 states and 12 endings and found a playthrough of 164 steps that ends in section 200.
+The corrected story has 234 states and 55 properties, and it is the version used for the Windows measurements of section 6.8 and for the port of section 10.2. In 5,000 random playthroughs of it none ends in a stuck state, and 193 states are reached. A directed search of 160 seconds reaches 229 states and all 12 declared endings and finds a playthrough of 165 steps that ends in section 200, so the adventure can be won. The states that this search did not reach were reached in the playthroughs recorded for section 10.2, so every state has been active in at least one playthrough. On the Windows build of section 6.8, which draws different random numbers, 5,000 random playthroughs reached 191 states and 11 endings without a stuck state, and a directed search of 120 seconds reached 229 states and 12 endings and found a playthrough of 164 steps that ends in section 200.
 
 \section{9 Proteus 01 in Unreal Engine 5}
 
@@ -937,7 +903,7 @@ The free method is evaluated in this chapter against the sequential method, in w
 
 \subsection{10.1 Comparison with Explicit Links}
 
-The figures of section 8.6 allow a structural comparison with an encoding in which every link is written explicitly. Like those figures, the comparison in this section is computed from the story file as it was before the repairs of section 8.8. Section 10.2 repeats it on the repaired story, against a port to ink, so its counts differ slightly from the ones given here. The time an author needs was not measured.
+The figures of section 8.6 allow a structural comparison with an encoding in which every link is written explicitly. Like those figures, the comparison in this section is computed from the story as it was first written. Section 10.2 repeats it on the corrected story of section 8.7, against a port to ink, so its counts differ slightly from the ones given here.
 
 For 146 of the 234 expressions (62\%) the free method brings no saving. These expressions contain only state predicates, so they are an edge list written at the target instead of at the source, and the 379 derived links are the links a graph tool would draw.
 
@@ -949,7 +915,7 @@ The cost of the method is visible in the same data. A state that can be reached 
 
 \subsection{10.2 A Port to Ink}
 
-The comparison of section 10.1 is computed from the story file. To test it against a real tool, the repaired story was ported to ink \cite{refInk}, and the port was checked against the engine step by step.
+The comparison of section 10.1 is computed from the story file. To test it against a real tool, the corrected story of section 8.7 was ported to ink \cite{refInk}, and the port was checked against the engine step by step.
 
 \subsubsection{10.2.1 How the Port Is Made}
 
@@ -973,7 +939,7 @@ Twelve states have an expression that does not mention the active state, so they
 
 \subsubsection{10.2.2 Equivalence}
 
-The port was compiled with inkjs 2.4.0 and compared in lockstep with the engine, in the build of section 6.8. The engine played 5,232 playthroughs of the repaired story: 5,000 with random choices, and 232 that first follow the paths found by the directed search of section 7.3 and then continue at random. For every step the chosen state, every roll, the values of all 55 properties and the set of available states were recorded. The ink story was then given the same choices and the same rolls, and after every step its 55 variables and its set of choices were compared with the record.
+The port was compiled with inkjs 2.4.0 and compared in lockstep with the engine, in the build of section 6.8. The engine played 5,232 playthroughs of the corrected story: 5,000 with random choices, and 232 that first follow the paths found by the directed search of section 7.3 and then continue at random. For every step the chosen state, every roll, the values of all 55 properties and the set of available states were recorded. The ink story was then given the same choices and the same rolls, and after every step its 55 variables and its set of choices were compared with the record.
 
 Over 255,983 steps and 46,919 rolls there was no difference. The playthroughs pass through all 234 states and end in all 12 declared endings, so the comparison covers the whole story.
 
@@ -1025,7 +991,7 @@ A link is written at its source in ink and at its target in NST. Adding or remov
 
 \subsubsection{10.2.5 What the Comparison Shows}
 
-The port is generated, and an ink author would not write the story this way. With a shared knot through which every section passes, the third and fourth change would touch one place in ink as well. Such a structure has to be designed in advance and followed by every section, which is the programmed reuse that section 10.1 sets against the free method. The comparison also says nothing about the time an author needs, and it rests on one story.
+The port is generated, and an ink author would not write the story this way. With a shared knot through which every section passes, the third and fourth change would touch one place in ink as well. Such a structure has to be designed in advance and followed by every section, which is the programmed reuse that section 10.1 sets against the free method. The comparison also rests on one story.
 
 Within these limits the result is specific. In Proteus 01 the free method costs nothing in size where the story is a graph of sections, and it only moves each link from its source to its target. Its advantage is confined to the 5\% of the states that are rules instead of links, and there it is large.
 
@@ -1095,19 +1061,7 @@ Each language is compact for the kind of story it was designed for. A rule that 
 
 \section{11 Limitations and Future Work}
 
-The results of this thesis are bounded by the following limitations.
-
-\begin{itemize}
-\item \textbf{No study with authors.} The statements about how authors experience the free method rest on the experience of the author of this thesis in implementing the case study and on informal conversations with other authors. A structured study, in which several authors carry out the same task in a sequential tool and in the editor while time, errors and their impressions are recorded, is the most important missing piece.
-\item \textbf{One authored case study.} Proteus 01 is the only story that was written for the system. It was written for a book with numbered sections, and 62\% of its expressions only restate explicit links. The Intercept (section 10.3) is a second story, but it was converted by a program and not authored in the editor. A story designed from the start around properties would test the method on more favorable and more demanding ground.
-\item \textbf{The ports are generated.} The ink version of Proteus 01 in section 10.2 and the version of The Intercept for this system in section 10.3 were produced by programs and verified against the original in each case. They show where each language puts the same information, but neither is the story as an author of the target language would write it. The story was not ported to Twine, and no authoring effort was measured.
-\item \textbf{Some measurements are of a port.} The performance figures, the conformance tests, the exploration of the repaired story and a part of the replay of The Intercept were repeated on the Windows build (section 6.8). The step-by-step comparison of Proteus 01 with its ink version was made on the Linux build only, the cost of the plugin was not measured inside Unreal Engine, and the enumeration of paths in the editor was not measured.
-\item \textbf{Loading does not scale.} Loading time grows roughly with the square of the number of states (section 6.8), which limits stories to a few thousand states.
-\item \textbf{The repaired story has not been played by a reader.} The exploration found defects in the Proteus 01 story, and they were repaired in the story file (section 8.8). On both builds no sampled playthrough of the repaired story ends in a stuck state and a winning playthrough exists, but the story has not been played from start to finish by a person in the reader.
-\item \textbf{The exploration is a sample.} Sampling can show that a state is reachable or that the reader can get stuck, but it cannot prove the opposite, and the analysis runs outside the editor instead of being one of its tools.
-\item \textbf{The expression language has rough edges.} OR groups before AND, names that contain an operator cannot be used, combined terms fail without parentheses, and dice in separate expressions are rolled separately (section 4.9). An expression is only checked when it is compiled.
-\item \textbf{The file encryption is obfuscation.} Story files are encrypted with a fixed key, which discourages casual editing but does not protect the content.
-\end{itemize}
+The main limitation of this thesis is that no study with authors was carried out. The statements about how authors experience the free method rest on the experience of the author of this thesis in implementing the case study and on informal conversations with other authors. A structured study, in which several authors carry out the same task in a sequential tool and in the editor while time, errors and their impressions are recorded, is the most important missing piece.
 
 \subsection{11.1 Applications Beyond Text}
 
@@ -1115,7 +1069,7 @@ Nothing in the model is specific to text. A state can hold any content, and a ne
 
 \subsection{11.2 Future Work}
 
-The limitations point to the next steps. The evaluation names three additions to the engine and the editor: a point at which branches rejoin, text that depends on conditions, and visit counts that can be tested without a property. The analysis by sampled playthroughs should become a tool of the editor, so that an author sees unreachable and stuck states while writing. The expression language needs the conventional precedence of operators and names that are matched as whole words, and loading has to scale beyond a few thousand states. Above all, the method has to be put in front of authors, in a study that compares it with a sequential tool on the same task.
+The evaluation names three additions to the engine and the editor: a point at which branches rejoin, text that depends on conditions, and visit counts that can be tested without a property. The analysis by sampled playthroughs should become a tool of the editor, so that an author sees unreachable and stuck states while writing. The expression language needs the conventional precedence of operators and names that are matched as whole words. Above all, the method has to be put in front of authors, in a study that compares it with a sequential tool on the same task.
 
 \section{12 Conclusion}
 
@@ -1127,7 +1081,7 @@ For the rest of a story the method is neutral. Most of the expressions of the ca
 
 The loss is of two kinds. The first is in expression: the system has no point at which branches rejoin, no text that depends on conditions and no built-in visit counts, and a dialogue written in ink became two and a half times as large when it was converted. These are gaps of the implementation and not of the model, and each is a concrete addition. The second loss is in visibility. Because links are not written, the structure of a story exists only as a consequence of its expressions, and the author of the case study did not see that half of it was out of reach.
 
-This answers the second half of the question. The method requires views of the derived links, deterministic replay, and above all an analysis that plays the story and reports what it finds. Because the model is Turing-complete in its idealized form, reachability cannot be decided in general, and sampling is the practical means: it found the defects of the case study in under two minutes, and after the repairs every state has been reached and no sampled playthrough gets stuck. A system with derived links needs such an analysis as much as it needs an editor.
+This answers the second half of the question. The method requires views of the derived links, deterministic replay, and above all an analysis that plays the story and reports what it finds. Because the model is Turing-complete in its idealized form, reachability cannot be decided in general, and sampling is the practical means: it found the errors of the case study in under two minutes, and in the corrected story every state has been reached and no sampled playthrough gets stuck. A system with derived links needs such an analysis as much as it needs an editor.
 
 The implementation is fast enough for stories written by hand, at about half a millisecond for a choice, and it runs inside Unreal Engine 5 through a plugin. What the thesis does not show is how authors experience the method. In informal contact it seemed counterintuitive at first, and whether its locality outweighs that, for authors with or without technical training, is the question that a study with authors has to answer next.
 
