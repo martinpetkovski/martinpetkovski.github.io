@@ -1,0 +1,1284 @@
+\title{Analysis and Application of State Machines in the Design of Branching Systems, with Special Emphasis on Video Games}
+\author{Martin Petkovski}
+\date{September 2022, revised December 2026}
+\paperlanguage{en}
+\paperstatus{Master's Thesis · Revised English Edition}
+\paperkeywords{video games, interactive narrative, state machines, nonlinear systems, branching systems}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+In most tools for branching narrative the author writes the links: every passage names the passages that may follow it. This thesis studies the alternative, called here the free method, in which the links are derived. Every state carries an expression that says when it is available, in terms of other states and of numeric properties, and the author never connects two states. The thesis asks what an author gains and loses when links are derived instead of written, and what tools the approach requires.
+
+The method is defined formally, specified with conformance tests, shown to be Turing-complete in an idealized form, and implemented as an engine, an editor, a reader and a plugin for Unreal Engine 5. It is applied to Proteus 01, an adaptation of a gamebook with 234 states.
+
+Three kinds of evidence answer the question. Measurements show that a choice costs a fraction of a millisecond. An analysis by sampled playthroughs found that half of the case study could not be reached and where readers got stuck; after the repairs every state has been reached and no sampled playthrough gets stuck. And the method is compared with written links in two directions: the case study was ported to ink, and a story written in ink was converted to this system, with each port reproducing its original at every step of several thousand playthroughs.
+
+Where a story is a graph of sections, the two encodings are the same size. Derived links are far more compact for rules that hold everywhere; written links are more compact where branches rejoin, where text depends on conditions and where visits are counted. Derived links also hide the structure of a story from its author, so the method depends on tools that show and test that structure. A study with authors was not carried out.
+\end{abstract}
+
+\section{Note on This Edition}
+
+This is an English translation of the master's thesis defended in 2022, revised in December 2026. The revision organizes the text around one research question and adds the related work, the formal model, the specification with its conformance tests, the performance measurements, the exploration and repair of the case study, and the comparison with ink in both directions. The reference description of the editor was shortened and moved to Appendix A.
+
+\section{1 Introduction}
+
+An interactive story lets its reader choose, and the choices decide which part of the story comes next. Its author therefore writes a system and not a single text: a set of passages together with the conditions under which the reader moves from one to another. The difficulty of the work lies in those conditions. Every passage that is added has to be connected to the passages around it, every item or score that the story tracks has to be respected wherever it matters, and a mistake in one connection can leave a part of the story unreachable without any visible sign.
+
+There are two ways to write the connections. In the first, which this thesis calls the sequential method, the author writes the links: every passage names the passages that may follow it, possibly under a condition. Twine and ink work this way, and so do the visual graphs of dialogue editors. In the second, called here the free method, the links are derived. Every state of the story carries an expression that says when the state is available, in terms of the other states and of numeric properties, and the system works out at every step which states the reader may choose. The author never connects two states. This is the idea behind storylet systems, and the thesis develops one form of it into a complete set of tools.
+
+The question of the thesis is what an author gains and loses when links are derived instead of written, and what tools the approach requires. It is taken in three parts.
+
+\begin{itemize}
+\item Can the method be defined exactly, and implemented efficiently enough for stories written by hand?
+\item What does an author need in order to see and to test a story whose links are not written down anywhere?
+\item How does a story with derived links compare, in size and in the cost of a change, with the same story written with explicit links?
+\end{itemize}
+
+For the first part, the method is given a formal model and a specification that is checked by conformance tests (chapter 4), it is shown to be Turing-complete in an idealized form (chapter 5), and it is implemented as an engine, an editor, a reader, a programming interface and a plugin for Unreal Engine 5, whose performance is measured (chapter 6). For the second part, the editor is built around views of the derived links, and an analysis by sampled playthroughs is added that plays a story thousands of times and reports what cannot be reached and where a reader gets stuck (chapter 7). Both are applied to a complete case study, Proteus 01, an adaptation of a gamebook with 234 states, which is also run inside a game (chapters 8 and 9). For the third part, the case study is ported to ink, a story written in ink by the authors of ink is converted to this system, and each port is verified against its original step by step (chapter 10).
+
+The answer has three sides. Where a story is a graph of sections, derived links are neither larger nor smaller than written ones; they only move each link from its source to its target. Derived links are far more compact for rules that hold wherever the reader is, such as eating, dying or continuing after a fight. Written links are more compact where branches rejoin, where text depends on conditions and where visits are counted, because ink provides these and the system described here does not. On the side of tools, the case study as it was first built had half of its states out of reach, which no view of the editor had shown and which the sampled playthroughs found in under two minutes. An author who does not write links cannot see them either, so the method depends on tools that show and test the structure.
+
+One part of the question is left open. How authors experience the method, and whether the locality it offers outweighs its unfamiliarity, was not measured; chapter 11 states this and the other limits of the work. Chapter 2 gives the background, and chapter 3 sets the two methods side by side and places the free method among related systems.
+
+\section{2 Background}
+
+A narrative is called nonlinear when the order of its parts is not fixed in advance but depends on choices. In this thesis a nonlinear system, or branching system, is a set of states together with the rules for moving between them. A story with choices is the example studied, and the text of the story is what the states hold.
+
+\subsection{2.1 Branching Narratives}
+
+In print, nonlinear works organize reading through references between separate units of text \cite{ref15}. A gamebook is divided into numbered sections, and the end of a section sends the reader to one of several others; the “Choose Your Own Adventure” series made the form popular from the late 1970s. Aarseth calls such works ergodic literature, in which “nontrivial effort is required to allow the reader to traverse the text” (p. 1) \cite{ref1}. Many gamebooks add rules to the references: the reader keeps scores and an inventory on paper, rolls dice, and may follow a reference only when holding a certain item. The case study of chapter 8 is a gamebook of this kind.
+
+Film arrived at the same structure. After the shooting-gallery films of around 1912 \cite{ref6}, “Kinoautomat” (1967) stopped at nine points and let the audience vote between two continuations \cite{ref8}; full-motion video titles of the 1990s offered a choice between recorded scenes \cite{ref7}; and “Black Mirror: Bandersnatch” (2018) presents mostly binary decisions, some of which are remembered and change later scenes \cite{ref13}.
+
+In video games the units need not be text. A game may let the player take its levels in any order, as the hub rooms of “Crash Bandicoot 2” do \cite{ref16}; it may open a world in which missions and collected items unlock new places \cite{ref17}; or it may make the story react to whether the player follows the narrator at all, as “The Stanley Parable” does \cite{ref18}. Nonlinear games give players a sense of control over the outcome, and they are harder and slower to develop than linear ones, because every combination of choices has to remain coherent \cite{ref2,ref3}.
+
+These forms share a structure, and it fixes what a system for branching narrative has to provide. The content is divided into units, of which one is current. What may come next depends on the current unit, on what has happened before and on values that accumulate, such as items and scores. Some rules belong to no single unit but hold everywhere, like the loss of all strength in a gamebook. And the author has to keep the whole consistent. The next section introduces the formal model that underlies such systems, and chapter 3 the two ways of writing them down.
+
+\subsection{2.2 State Machines}
+
+The state machine is the standard formal model for a system that is in exactly one of a finite number of states at a time and moves between them in response to inputs. A finite-state machine is defined as a tuple $(Q, \Sigma, \delta, q_0, F)$: a finite set of states $Q$, an input alphabet $\Sigma$, a transition function $\delta$ that maps a state and an input to the next state, a start state $q_0$ and a set of accepting states $F$ \cite{refHMU}. Machines that also produce output are distinguished by where the output is attached: to the transitions (Mealy machines) or to the states (Moore machines).
+
+State machines are used throughout software development. The views of an application, protocol handlers, parsers and the behavior of game characters are all commonly written as state machines, and the usual implementations are a branch on an enumerated state variable, a transition table, or one object per state \cite{refMF}. Their well-known weakness is the growth of the number of states: when a system has several independent aspects, every combination of them needs its own state, so $n$ independent yes-or-no facts require up to $2^n$ states, each with its own explicitly written transitions.
+
+Two families of extensions address this growth. Statecharts add hierarchy and concurrency, so that states can be nested and independent regions can be described separately \cite{refHarel}; behavior trees, widely used for game characters, pursue a similar goal by composing small reusable behaviors \cite{refMF}. Extended state machines keep a small set of control states and add variables: a transition is then guarded by a condition over the variables and may update them, so the facts that would otherwise multiply the states are stored as data.
+
+The model analyzed in this thesis belongs to the second family, with one change that defines it. An ordinary extended state machine still lists its transitions. Here the transitions are not listed at all: every state carries its own guard, which may refer to variables and to the history of other states, and its own updates. The transition relation is derived from the guards instead of being written down. Chapter 3 calls the explicit style the sequential method and the derived style the free method.
+
+\section{3 Written Links and Derived Links}
+
+A branching system can be written down in two ways, which differ in where the connection between two states is stated. This chapter describes both, places the second among related systems and states what a comparison between them has to settle.
+
+\subsection{3.1 The Sequential Method: Written Links}
+
+In the sequential method the author states, in each unit, which units may follow. In its simplest form this is a tree of if-then conditions: if a choice is made, an event happens and further choices become available. The form is intuitive, because it follows the order in which the story is experienced, and it is the dominant one. Twine \cite{refTwine} and ink \cite{refInk} are built on it, and the visual graphs of dialogue editors and game engines draw the same structure as nodes and connections.
+
+The sequential method is not limited to trees. Twine and ink have variables, conditions on links and ways to reuse a passage from several places, so a link can depend on the state of the story as well as on the place where it is written. What defines the method is that every link is written by the author, at its source; such links are called explicit links below. The cost appears as a story grows: each link has to be created and maintained by hand, a rule that should hold everywhere has to be attached to every place where it applies or be programmed as a reusable part, and the conditions nest more deeply with every dependency.
+
+\subsection{3.2 The Free Method: Derived Links}
+
+In the free method the author writes no links. Every state has an availability expression, which may refer to other states (whether one is active, or has been active) and to numeric properties, and every state may change properties when it becomes active. After each step the system evaluates the expressions and offers the reader the states that are available. A link from state A to state B exists only in the sense that the expression of B mentions A.
+
+The intended benefit is locality. To add a state, the author writes its own expression and does not edit the states that lead to it, and a rule that holds everywhere is a single state whose expression mentions no other state. The expected cost is the reverse of the benefit: the structure of the story is not written down anywhere, so the author cannot see it without tools, and the model is less familiar than a chain of passages. The method was conceived in the hope that authors without programming experience could work with it. This thesis does not test that hope; it examines what the method does to the size of a story and to the cost of a change, and what tools it needs.
+
+\subsection{3.3 Related Work}
+
+The idea that content becomes available when the state of the world satisfies its conditions is not new, and the free method has to be placed among the approaches that share it.
+
+The closest relatives are storylet systems. Kreminski and Wardrip-Fruin survey systems in which a narrative is assembled from discrete units whose availability depends on the current game state, which the actions of the player in turn alter, and they classify such systems by how preconditions are expressed, whether a unit can repeat and what a unit contains \cite{refKW}. The term comes from commercial practice: Failbetter Games used it for Fallen London \cite{refFL}, where numeric “qualities” gate the content, which is why the approach is also called quality-based narrative \cite{refShort}. A state of the free method, with its availability expression, its change expressions and its option to happen again, is a storylet with a precondition, effects and repeatability, and its properties are qualities. The free method is therefore a member of this family and not a new category.
+
+Preconditions and effects are also the representation used in automated planning since STRIPS \cite{refSTRIPS}, and narrative planners generate stories by searching for sequences of such actions \cite{refRY}. The free method shares the representation but does not plan: the author writes every unit, and the system only decides which units are available. Statecharts and behavior trees, described in section 2.2, attack the same growth of explicit transitions from the side of structure instead of conditions.
+
+Beyond authored storylets, a line of research lets a program decide what comes next. A drama manager is an agent that watches the story and steers it toward the experience the author intended; Riedl and Bulitko survey two decades of such systems \cite{refRB}. Façade organizes its content into story beats that carry preconditions and are sequenced by a drama manager \cite{refFacade}, and Versu builds its stories from autonomous agents that take part in social practices \cite{refVersu}. StoryAssembler assembles choice-based stories from authored fragments with conditions and effects, using planners that work toward goals set by the author \cite{refSA}, and Lume is a related system for procedural story generation \cite{refLume}. Magerko compares the story representations behind systems of this kind \cite{refMagerko}. The free method sits at the simple end of this spectrum: it has conditions and effects but no manager, planner or agents, and the reader chooses among everything that is available.
+
+The tools that authors use have become a research subject of their own. Shibolet, Knoller and Koenitz propose a framework of categories and descriptors for classifying authoring tools, built on a survey of several hundred of them \cite{refShibolet}. Green, Hargood and Charles derive a taxonomy of tools together with observations on their user experience \cite{refGreen18}, and later evaluate a representative set of tools with authors and distill principles for their design \cite{refGreen21}. Hargood and Green also point out how rarely the effect of a tool on its authors is evaluated at all \cite{refHargood22}. This last observation applies to the present thesis as well, and it is the reason chapter 11 names a study with authors as the most important missing piece.
+
+Commercial tools have moved in the same direction as this thesis. Yarn Spinner added storylets in its third version: several nodes share a name, each states the conditions under which it may run, and a saliency strategy selects one of those whose conditions hold \cite{refYarn}. articy:draft keeps a drawn flow graph but attaches conditions to the inputs of its nodes and instructions to their outputs, and it can simulate a flow so that the logic is tested before it reaches the game \cite{refArticy}. The table below places these systems next to the one described here.
+
+\begin{table}
+\caption{Where availability is written and what selects the next unit}
+\begin{tabular}{lll}
+System & Where availability is written & What selects the next unit \\
+Twine & As a link in the passage the reader comes from & The reader, among the links shown \\
+Ink & As a divert or choice in the content the reader comes from, optionally with a condition & The reader, among the choices whose conditions hold \\
+articy:draft & As a connection in a drawn flow, with conditions on the inputs of nodes & The flow, following the connections whose conditions hold \\
+Yarn Spinner 3 & As jumps in the source node, or as conditions on the nodes of a node group & The reader for options; a saliency strategy for node groups \\
+StoryNexus (Fallen London) & As quality requirements on each storylet & The reader, among the storylets whose requirements hold \\
+StoryAssembler & As conditions and effects on each fragment & Planners working toward the goals of the author \\
+This thesis & As one availability expression on each state & The reader, among all available states \\
+\end{tabular}
+\end{table}
+
+Finally, the analysis of interactive stories has been automated before. Partlan and colleagues define metrics over a graph representation of a story in order to support the work of an expert analyst \cite{refPartlan}, and Dendryscope supports narrative designers through symbolic analysis of their stories \cite{refDendry}. The exploration described in section 7.3 is a simpler relative of these: it samples playthroughs instead of reasoning symbolically, and it relies on the deterministic execution of the system to make every finding repeatable.
+
+Within this family, the contribution of this thesis is the following:
+
+\begin{itemize}
+\item an expression language in which a precondition can refer both to properties and to the history of other states (has happened, can happen, is happening), so that edge-like and quality-like conditions are written in the same place;
+\item deterministic, seeded execution, which makes every playthrough reproducible and lets recorded branches be replayed forward and backward;
+\item authoring tools built around the derived link structure: dependency lists, table and graph views, bounded path generation and a time controller;
+\item an analysis by sampled playthroughs that reports coverage, dead ends and the conditions that block progress, and that found defects in the case study of this thesis, which were then repaired (sections 7.3, 8.7 and 8.8);
+\item a specification of the two expression languages and of the state options, backed by conformance tests (section 4.9);
+\item a C API and an Unreal Engine 5 plugin that expose the system to a game engine;
+\item a complete case study, reported with measurements of its structure and of the performance of the implementation;
+\item a comparison with written links in both directions, in which a story of each kind is converted by a program to the other method and the conversion is verified against its original at every step (chapter 10).
+\end{itemize}
+
+\subsection{3.4 What the Comparison Has to Settle}
+
+Three questions follow from the two descriptions, and chapter 10 answers them with measurements.
+
+\begin{itemize}
+\item \textbf{Stories that are graphs.} When a story is a set of sections with explicit references, as a gamebook is, an availability expression only restates the references at the target. Derived links should then save nothing, and the question is whether they cost anything.
+\item \textbf{Rules.} A state that does not depend on the active state has no counterpart among written links. The question is how much of a real story consists of such states, and what they cost when the links have to be written.
+\item \textbf{What written links give for free.} Languages built on written links have constructs of their own, such as a point at which branches rejoin. The question is what these cost in a system that has only states and properties.
+\end{itemize}
+
+A fourth question, how authors experience the two methods, needs a study with authors and lies outside the evidence of this thesis.
+
+\section{4 The Free Method: Model and Specification}
+
+This chapter defines the free method exactly. A system consists of two kinds of components, states and properties. A state is one moment in the course of the system, and exactly one state is active at a time; a property is a named value that any state may read and change. Links are not components. They follow from the availability expressions of the states, so the author never writes a link and never sees one written, and this is the feature of the method that the rest of the thesis examines.
+
+Sections 4.1 to 4.8 describe the components and their behavior, and section 4.9 states the two expression languages and the rules of availability as the implementation applies them.
+
+\subsection{4.1 System}
+
+A system is a set of states and properties. It can be viewed as a directed graph, although it is not defined as one. The system alone enforces the dependencies between states and between states and properties, and so guards its own integrity. It is deterministic: every random value depends only on the seed of the system.
+
+Formally, a system is a tuple $(S, P, a, c, s_0, \sigma)$, where $S$ is a finite set of states, $P$ is a finite set of properties, $s_0$ is the entry state and $\sigma$ is the seed. A configuration of the system consists of the active state, the value of every property and, for every state, two history flags: whether it has ever been active and whether it has ever been available. For every state $s$, the availability expression $a(s)$ is a predicate over configurations and $c(s)$ is an ordered list of updates to properties.
+
+A state $t$ is available in a configuration if $a(t)$ holds there, subject to the options described in section 4.2. A step activates one available state $t$: $t$ becomes the active state, the updates in $c(t)$ are applied in order, and availability is evaluated again. A run is a sequence of steps that starts from the configuration in which $s_0$ is active and every property has its initial value. Every random value is a function of $\sigma$ and of the position in the run, so a run is completely determined by the seed and by the sequence of states that were chosen. The links of section 4.4 are derived and not stored: there is a link from $s$ to $t$ whenever $a(t)$ mentions $s$.
+
+\subsection{4.2 States}
+
+A state is one moment in the system. It is a passive, discrete component, and it is either active or inactive. Exactly one state is active at any moment, and it stands for the current state of the whole system. The number of states is limited only by memory. The system starts in the state that is defined as the entry state, and every reset returns to it.
+
+What a state stands for depends on the context. In a dialog between two characters, for example, a state is a point in the conversation: how far it has progressed, which participant has learned what, and what follows from that later.
+
+In every context a state has the same attributes: a name, an availability expression, change expressions, options and passive attributes.
+
+The name is the unique identifier of the state. No two states or properties may share a name, and a name must not contain spaces, special characters or reserved words.
+
+A change expression gives the state control over the value of one property: it defines the change that is made to the property at the moment the state becomes active (section 4.6).
+
+The availability expression defines the conditions under which the state can be activated (section 4.5). A state that is available can be activated by an action of the player, viewer or reader.
+
+There are four options: whether the state can be activated more than once, whether it is exclusively available, whether it is global, and whether it excludes global states. When an exclusively available state is available, it is the only available state, whatever the expressions of the other states evaluate to. A global state can be entered from any state that does not exclude global states, provided that its own availability expression holds, and the reader returns from it to the state they were in (section 4.9). While a state that excludes global states is active, no global state is available.
+
+The passive attributes are whether the state is available, whether it is active, whether it has ever been active and whether it has ever been available. They depend on the moment the system is in, and only the system sets them.
+
+\subsection{4.3 Properties}
+
+A property is a piece of data in the system, of numeric or textual type. Properties exist for as long as the system exists and can be accessed from any state.
+
+A property is identified by its name, under the same rules as the name of a state. Every property has a value, which the change expressions of activated states change, and an initial value, which it takes at the start and at every reset. A numeric property also has a minimum and a maximum, and a value that would pass either bound is set to that bound. If randomization is enabled for a numeric property, it instead receives at every reset a random value between two further bounds, the minimum and the maximum for randomization. Randomization is deterministic: the value depends only on the seed of the system.
+
+Properties can be used as values in availability expressions and so take part in the implicit links between states. A state can also depend on properties alone, without mentioning any other state.
+
+\subsection{4.4 Links Between States}
+
+The links between states are implicit: the author never connects two states. There is a link from state A to state B if the availability expression of B mentions A. State A holds no record of B. The author therefore attends only to the availability expression of B and treats B as a discrete state, whatever the branching around it and however many paths lead to it.
+
+\subsection{4.5 Availability Expressions}
+
+Every state has exactly one availability expression, which is either satisfied or not, depending on the states and properties it mentions. A state whose expression is satisfied is available, subject to the options of section 4.2.
+
+The expression is written in a dedicated scripting language with unary and binary operators. A unary operator is written before its operand, and a binary operator between its two operands.
+
+Most unary operators give access to an attribute of a state:
+
+\begin{verbatim}
+HAS_HAPPENED
+CAN_HAPPEN
+COULD_EVER_HAVE_HAPPENED
+IS_HAPPENING
+\end{verbatim}
+
+In order, they mean “has happened”, “can happen”, “could ever have happened” and “is happening”. Applied to the name of a state, each returns true or false. For example, the expression
+
+\begin{verbatim}
+(IS_HAPPENING TestState)
+\end{verbatim}
+
+is satisfied while the state named TestState is the active state of the system.
+
+The remaining unary operator is NOT, which negates the value that follows it. A unary operator is enclosed in parentheses together with its operand; section 4.9 gives the exact rule. The binary operators are the logical and comparison operators:
+
+\begin{verbatim}
+OR
+AND
+IS_MORE_THAN
+IS_LESS_THAN
+IS_EQUAL_TO
+\end{verbatim}
+
+They mean “or”, “and”, “is more than”, “is less than” and “is equal to”. A comparison has the form:
+
+\begin{verbatim}
+(Property1 IS_LESS_THAN 2)
+\end{verbatim}
+
+Operators can be combined:
+
+\begin{verbatim}
+((CAN_HAPPEN State1) AND (NOT (Property1 IS_EQUAL_TO 1)))
+\end{verbatim}
+
+The DICE operator generates a random number between a given minimum and maximum. It is written as DICE followed by the minimum, the maximum and an optional seed. The number is a function of the seed of the system and of the position in the run, so the operator is deterministic: replaying the same run produces the same numbers.
+
+Availability expressions are evaluated every time a state is activated, because that is the only moment at which the system changes. Every mention of a state or a property in an availability expression is an implicit link or dependency.
+
+\subsection{4.6 Change Expressions}
+
+A change expression belongs to a state and is tied to one property, which it changes when the state is activated. A state can have several change expressions, but at most one for each property. They are executed in their stored order, so a later expression can depend on the result of an earlier one.
+
+Change expressions are written in a second scripting language, described in the rest of this section. An expression can mention one or more properties, whose values are read when it is executed, and its result has the type of the property being changed.
+
+The simplest change expression is a number, which is added to the property: the expression “-2” lowers the property by 2 when the state is activated. This is the most common use, which is why it has the shortest form.
+
+The operators form four groups: operators for the manner of change, operators for the type of change, operators for using the value of a property and special-purpose operators.
+
+\subsubsection{4.6.1 Operators That Regulate the Manner of Change}
+
+\begin{itemize}
+\item \textbf{DELTA} (property = property + value) - the default: DELTA -2 is equivalent to -2 alone.
+\item \textbf{DELTANEG} (property = value - property) - the current value of the property is subtracted from the given value.
+\item \textbf{SET} (property = value) - the given value replaces the current one.
+\end{itemize}
+
+\subsubsection{4.6.2 Operators That Regulate the Type of Change}
+
+\begin{itemize}
+\item \textbf{VALUE} (value of the property = value) - the default: the current value of the property is changed.
+\item \textbf{INITIAL} (initial value of the property = value) - the initial value is changed instead.
+\item \textbf{MIN} (minimum value of the property = value) - the minimum is changed instead.
+\item \textbf{MAX} (maximum value of the property = value) - the maximum is changed instead.
+\end{itemize}
+
+\subsubsection{4.6.3 Operators for Using the Value of a Property}
+
+A property is used as a value by writing its name; one of the following keywords can be written after the name.
+
+\begin{itemize}
+\item \textbf{(no keyword)} (example of use: SET SomeProperty) - the current value of the property is used.
+\item \textbf{GETMIN} (example of use: SET SomeProperty GETMIN) - the minimum value of the property is used.
+\item \textbf{GETMAX} (example of use: SET SomeProperty GETMAX) - the maximum value of the property is used.
+\item \textbf{GETINIT} (example of use: SET SomeProperty GETINIT) - the initial value of the property is used.
+\end{itemize}
+
+\subsubsection{4.6.4 Special-Purpose Operators}
+
+\begin{itemize}
+\item \textbf{DICE} (example of use: SET VALUE DICE 1 6) - generates a random value between the given minimum and maximum. The value is a real number and not a whole number. It is derived from the seed of the system and from the position in the run, so it differs from step to step but is the same every time the same run is replayed. A third number can be given as an additional seed.
+\item \textbf{DICEX} (example of use: SET VALUE DICEX 1 6) - like the DICE operator, but with the upper bound raised by 12, which adds the range of a roll of two dice to the given bounds.
+\end{itemize}
+
+\subsection{4.7 State Activation}
+
+Activation is the moment at which a state goes from inactive to active. Ordinarily a state can be activated only if it is available. There are two exceptions. A forced activation does not require the state to be available, at the risk of violating the integrity of the system. And the system itself activates states without this test in special cases, such as loading a system from memory and activating the entry state on a reset.
+
+An activation consists of three steps, and their order matters:
+
+\begin{enumerate}
+\item The state is marked as active. The system keeps a record of the active state, of the states activated before it and of the availability of every state.
+\item The change expressions of the state are evaluated and the properties are changed accordingly.
+\item The availability expressions of the candidate states are evaluated. The candidates are the states whose expressions mention the activated state, the states whose expressions mention a property that it changed, and the global states, unless the activated state excludes them.
+\end{enumerate}
+
+The build measured in section 6.8 takes the simpler route of testing every state again after each activation; restricting the test to the candidates listed above is an optimization with the same result.
+
+\subsection{4.8 Branches}
+
+A branch is a named, ordered list of state activations, made by recording the states in the order in which they are activated. It gives control over one particular path through the system. A system can hold any number of branches, each under a unique name.
+
+A branch lets the author test one path of activations and open it again at any moment. An active branch can be navigated forward and backward in time, and the system keeps it consistent while this is done. Because the system is deterministic, a moment of a branch gives the same result every time it is visited: the properties have the same values, and so the passive attributes and the availability of the states are the same as well.
+
+Branches are part of the system and are saved with it. Every branch has an active state, which is the entry state of the system when the branch is loaded.
+
+\subsection{4.9 Specification and Conformance Tests}
+
+This section states the two expression languages and the state options exactly as the implementation behaves. Every rule below is covered by a conformance test: 27 small stories with 121 checks, all of which pass on both builds described in section 6.8. The tests are kept with this paper in the folder nst-measurements.
+
+The safe form of an availability expression is given by the following grammar.
+
+\begin{verbatim}
+expression = term { ( "AND" | "OR" ) term } ;
+term       = "(" expression ")"
+           | "(" "NOT" term ")"
+           | "(" predicate state-name ")"
+           | "(" operand comparison operand ")" ;
+predicate  = "HAS_HAPPENED" | "CAN_HAPPEN"
+           | "COULD_EVER_HAVE_HAPPENED" | "IS_HAPPENING" ;
+comparison = "IS_MORE_THAN" | "IS_LESS_THAN" | "IS_EQUAL_TO" ;
+operand    = number | property-name | dice ;
+dice       = "DICE" number number [ number ] ;
+\end{verbatim}
+
+The following rules complete the grammar.
+
+\begin{itemize}
+\item \textbf{Predicates.} HAS\_HAPPENED is true if the state has been active at least once in the run, IS\_HAPPENING if it is the active state, CAN\_HAPPEN if it is available at the moment of evaluation, and COULD\_EVER\_HAVE\_HAPPENED if it has been available at least once.
+\item \textbf{Comparisons.} Values are real numbers, and IS\_EQUAL\_TO holds when two values differ by no more than 0.0001.
+\item \textbf{Grouping.} A single predicate or a single comparison may be written without parentheses when it is the whole expression. As soon as terms are combined, every predicate and every comparison must be parenthesized, because otherwise the terms are grouped wrongly and the state does not become available. In a sequence of terms, OR groups before AND.
+\item \textbf{Names.} Operators are found by their text, without regard to word boundaries. A name that contains OR, AND or NOT in capital letters, such as DOOR, is therefore split and cannot be used in an expression.
+\item \textbf{Dice.} Every occurrence of DICE is rolled separately, even with the same bounds and the same seed. Two expressions that are meant to test the same roll in opposite directions therefore see different numbers: in a test over 2000 seeds on the Windows build exactly one of two such states was available in 51\% of the cases, both in 25\% and neither in 25\%, as is expected of two independent rolls. On the Linux build of section 6.8, whose random generator is a linear one, the shares were 74\%, 13\% and 13\%.
+\end{itemize}
+
+A change expression is given by the following grammar; the keywords may appear in any order.
+
+\begin{verbatim}
+change = [ action ] [ target ] value ;
+action = "DELTA" | "DELTANEG" | "SET" ;
+target = "VALUE" | "INITIAL" | "MIN" | "MAX" ;
+value  = number
+       | property-name [ getter ]
+       | ( "DICE" | "DICEX" ) bound bound [ number ] ;
+bound  = number | property-name [ getter ] ;
+getter = "GETINIT" | "GETMIN" | "GETMAX" ;
+\end{verbatim}
+
+\begin{itemize}
+\item \textbf{Actions.} Without an action the value is added to the property, as with DELTA. SET replaces the value. DELTANEG sets the property to the given value minus its current value.
+\item \textbf{Targets.} Without a target the current value is changed, as with VALUE, and the result is kept between the minimum and the maximum of the property. INITIAL, MIN and MAX change the initial value, the minimum and the maximum instead.
+\item \textbf{Values.} An expression that consists of one word must be a number; a property name on its own changes nothing, while SET followed by a property name copies its value.
+\item \textbf{Random values.} DICE yields a real number between its bounds, and DICEX raises the upper bound by 12. Both give the same value whenever the same run is replayed with the same seed. Within one activation, every DICE and DICEX in the change expressions of the state draws the same number, unless they are given different seeds; this is the opposite of the behavior in availability expressions.
+\item \textbf{Order.} The change expressions of a state are applied in their stored order, and each sees the results of the ones before it.
+\end{itemize}
+
+The availability of the states is determined after every activation by the following rules.
+
+\begin{enumerate}
+\item States are tested in their stored order. A state is tested only if it is not the active state, has an availability expression, and either has not been active before or can happen again. A state without an expression is never available, and this includes global states.
+\item The entry state is the exception to rule 1: it needs no expression, and it is available only as long as it has never been active.
+\item The first tested state that is both available and exclusively available becomes the only available state.
+\item While the active state excludes global states, no global state is available.
+\item A global state is otherwise tested like any other state. Its special behavior begins once it is active: the only available state is then the state that was active before it, and returning to that state does not apply its change expressions again.
+\item Activating a state that is not available is refused, unless the activation is forced.
+\item A reset restores the initial value of every property, clears the history of every state and activates the entry state.
+\end{enumerate}
+
+\section{5 Turing Completeness of the System}
+
+A system is Turing-complete if it can simulate a system already known to be Turing-complete. This chapter shows that the model of chapter 4 can simulate a two-counter machine, which Minsky proved to be as powerful as a Turing machine \cite{refMinsky}. The argument needs one idealization, stated first.
+
+The idealization concerns the properties. In the implementation a numeric property is a floating-point number kept between a minimum and a maximum value, so a concrete system has finitely many configurations and is, strictly speaking, a very large finite-state machine, as is every physical computer. The result below holds for the idealized model in which a numeric property can hold any non-negative integer exactly.
+
+A two-counter machine has two counters and a finite program of labeled instructions of two kinds: “add 1 to counter $r$ and go to instruction $j$”, and “if counter $r$ is zero go to instruction $j$, otherwise subtract 1 from it and go to instruction $k$”. A halting instruction has no successor. Such a program is translated into a system as follows.
+
+\begin{enumerate}
+\item The two counters become two numeric properties, C1 and C2, with initial value 0.
+\item Every instruction $i$ becomes a state $q_i$ that can happen again. The state of the first instruction is the entry state.
+\item For an instruction $i$ that adds 1 to a counter and goes to $j$, the state $q_i$ has the change expression “1” on that counter, and the availability expression of $q_j$ contains the term (IS\_HAPPENING $q_i$).
+\item For an instruction $i$ that tests a counter, the state $q_i$ changes nothing, and two helper states are added. The state $z_i$ is available when (IS\_HAPPENING $q_i$) AND (counter IS\_EQUAL\_TO 0) and changes nothing. The state $d_i$ is available when (IS\_HAPPENING $q_i$) AND (counter IS\_MORE\_THAN 0) and has the change expression “-1” on the counter. The availability expression of $q_j$ contains the term (IS\_HAPPENING $z_i$), and that of $q_k$ contains the term (IS\_HAPPENING $d_i$).
+\item The availability expression of every instruction state is the OR of all the terms collected for it in this way.
+\end{enumerate}
+
+In every configuration reached from the entry state at most one state is available. After an adding instruction only its successor mentions it. After a testing instruction exactly one of the two helper states is available, because a counter is either zero or greater than zero, and after a helper state only one instruction state mentions it. A run that always activates the only available state therefore follows the program step by step: the active state corresponds to the current instruction and the two properties hold the two counters. The change expressions are applied when a state is activated and before availability is evaluated (section 4.7), which is exactly the order the simulation needs. The system reaches a configuration with no available state precisely when the machine halts.
+
+The construction uses only repeatable states, the operators IS\_HAPPENING, IS\_EQUAL\_TO, IS\_MORE\_THAN, AND and OR, and change expressions that add or subtract 1. The idealized model is therefore Turing-complete.
+
+The result has a practical meaning for the authoring tools. Because the halting problem can be expressed in the model, there is no general algorithm that decides whether a given state can ever be reached once properties are involved. A tool can only answer such questions for bounded runs or by ignoring the properties, which is the choice made by the path generation described in section 7.2.
+
+\section{6 Implementation}
+
+The system is implemented in C++, under the name Nonlinear System Tools, abbreviated NST below. The language was chosen because the game engines into which the system is meant to be integrated are themselves written in C++, and because a C++ library can expose a plain C interface that other software can load. The software consists of six units.
+
+\begin{itemize}
+\item \textbf{Engine} (dynamic library): the model of chapter 4, with states, properties, the two expression languages and branches.
+\item \textbf{Game} (dynamic library): a layer above the engine that adds what a text story needs, in particular the dialog state of section 6.3.
+\item \textbf{Generator} (dynamic library): turns the active state into HTML.
+\item \textbf{Editor} (executable): the authoring tool of chapter 7, drawn with the ImGui library.
+\item \textbf{Reader} (executable): displays a story to a reader (section 6.4).
+\item \textbf{API} (dynamic library): a C interface for other software (section 6.5).
+\end{itemize}
+
+Story files are XML, read and written with the tinyXML library, and binary resources such as images are stored in them in base64. One C++ class corresponds to each component of the model. New kinds of states are derived from the base state class and declare their type with a macro; the dialog state is the only derived state used in this thesis.
+
+\subsection{6.1 Evaluating an Availability Expression}
+
+An availability expression is evaluated in several steps. The first is lexical analysis, which splits the expression into tokens. The second brings the expression from its source form, with unary operators before their operands and binary operators between them, into postfix notation.
+
+Operator priority is given by a static list in which an earlier operator has a higher priority:
+
+\begin{verbatim}
+(
+OR
+AND
+NOT
+HAS_HAPPENED
+CAN_HAPPEN
+COULD_EVER_HAVE_HAPPENED
+IS_HAPPENING
+IS_MORE_THAN
+IS_LESS_THAN
+IS_EQUAL_TO
+)
+\end{verbatim}
+
+By this list OR binds more tightly than AND, which is the reverse of the usual convention. A test on the build confirmed that an expression of the form A OR B AND C is evaluated as (A OR B) AND C, so mixed expressions should be parenthesized explicitly.
+
+In the third step the postfix notation is evaluated, but the result is a function pointer cache and not a truth value. This step is called compiling the expression below.
+
+Compiling means that lexical analysis and postfix evaluation, which are slow in combination, are carried out only when an expression has changed and not every time it is evaluated. The saving matters because every state has an availability expression and the expressions are evaluated again after each activation, so the cost of an activation grows with the number of states; section 6.8 measures this growth.
+
+Once the cache exists, evaluating the expression means calling the functions it holds in sequence. During development this kept the evaluation of even the most complex expressions, with more than 1000 lexical tokens, below 0.5 milliseconds on the development machine; section 6.8 reports measurements that can be repeated. The cache has the type:
+
+\begin{verbatim}
+std::unordered_map<std::string, std::queue<std::function<const void* const()>>>
+\end{verbatim}
+
+The \texttt{std::unordered\_map} maps the text of an expression to its cache. The \texttt{std::queue} executes the functions first in, first out, so the first function that the postfix evaluation finds is the first to be executed. The type \texttt{std::function<const void* const()>} admits any function that returns a constant pointer to a constant value, which covers functions of type \texttt{const bool* const}, functions of type \texttt{const float* const} and functions with a generic pointer type.
+
+Constant numbers in an expression are kept in a second cache, of type \texttt{std::unordered\_map<std::string, std::queue<float>*>}: the first number found by the postfix evaluation is the first one handed to a function that requires a constant.
+
+The result of evaluating an availability expression is always true or false.
+
+\subsection{6.2 Evaluating a Change Expression}
+
+A change expression is evaluated in one pass, each operator at the place where it stands (inline evaluation). The language is simple enough that plain substitution of parameters suffices, and the substitution is fast enough that these expressions are not compiled.
+
+The result of evaluating a change expression in this implementation is a numeric value.
+
+\subsection{6.3 Dialog States}
+
+Nonlinear text is implemented with the dialog state, a class derived from the base state. On top of the attributes of a state it defines the situation, which is the text that the state stands for; the statements, which serve as the links to other states; a field for the style of the state in the reader; and labeled properties.
+
+The situation is text that can contain two kinds of special expressions, and it is drawn in the reader whenever its state is active. An expression in square brackets is replaced with the current value of the property it names, so “[Property1]” becomes the value of Property1. An expression in curly braces of the form “resource=Resource1” is replaced with the base64 content of the previously loaded resource of that name.
+
+The dialog statements are how the reader decides. They appear in the reader as buttons, and by clicking one of them the reader chooses the path along which to continue.
+
+A labeled property is a property with a second, readable name, as opposed to the name by which the system refers to it. The label can contain any character supported by HTML. Labeled properties are always shown in the reader, in the order in which they are defined, and a property can have only one label.
+
+\subsection{6.4 Reader}
+
+The reader is a separate program that only plays a story. The generator produces an HTML page for the active state, and the reader, written in C\# with the WPF library, shows the page in an embedded Edge (Chromium) web view and passes the choices of the reader back to the engine through the C interface. Because the generator is separate from the renderer, any component that displays HTML could take the place of this one.
+
+The window has two areas. One shows the text and the media of the active state, and the other shows the available states as buttons, together with controls for returning to the main menu, saving and resetting. A story is loaded from a file or from the Steam Workshop, and its appearance can be changed with style sheets and scripts that the story carries.
+
+\begin{figure}
+\includegraphics{/draft-papers/papers/masters-thesis-figures/reader.jpg}
+\caption{The reader}
+\end{figure}
+
+\subsection{6.5 Public Programming Interface}
+
+Third-party software communicates with the system through a public application programming interface (API). The API was developed for the integration with Unreal Engine 5. It is a set of C functions, exported from a DLL file and bound to the object-oriented C++ code behind them. C was chosen because functions exported in this way can be bound to any other programming language and called there as native ones.
+
+The central entity of the API is the world, which contains one nonlinear system and the auxiliary components needed to initialize it. A world is created with the function \texttt{NST\_CreateNewWorld()}, which returns the address of the new instance as a pointer-sized integer (32 or 64 bits, depending on the build). This number is the handle that the client application passes to every other function. The world itself lives in the memory space of the loaded DLL file, which the client never accesses directly. Before it closes, the client must call \texttt{NST\_DeleteWorld(handle)} to free the memory in which the world is kept.
+
+The other functions, as the API header of the project declares them, are:
+
+\begin{itemize}
+\item \texttt{size\_t NST\_GetNumStates(size\_t handle)} — returns the number of all states.
+\item \texttt{size\_t NST\_GetNumAvailableStates(size\_t handle)} — returns the number of currently available states.
+\item \texttt{const char* NST\_GetStateNameAtIndex(size\_t handle, unsigned char indexType, size\_t index)} — returns the name of the state at the given index; the index type selects the list of all states (0) or the list of available states (1).
+\item \texttt{bool NST\_IsStateAvailable(size\_t handle, const char* stateName)} — answers whether the state with the given name is available.
+\item \texttt{const char* NST\_GetDialogStatement(size\_t handle, const char* stateName)} — returns the dialog statement that leads to the state with the given name.
+\item \texttt{const char* NST\_GetActiveStateSituation(size\_t handle)} — returns the situation of the currently active state.
+\item \texttt{float NST\_GetPropertyValue(size\_t handle, const char* propertyName)} — returns the value of the property with the given name.
+\item \texttt{void NST\_SetPropertyValue(size\_t handle, const char* propertyName, float propertyValue)} — sets the value of the property with the given name.
+\item \texttt{void NST\_ActivateState(size\_t handle, const char* stateName)} — activates the state with the given name; if the state is not available nothing happens.
+\item \texttt{void NST\_ResetStory(size\_t handle)} — resets the story with a new seed.
+\item \texttt{void NST\_DelegateBindFunction(size\_t handle, size\_t stdFunctionPtr, unsigned char delegateType)} — binds a callback to one of five events: the available states changed, a state was activated, the story was reset, the availability of a state changed, or the value of a property changed.
+\item \texttt{void NST\_LoadFromString(size\_t handle, const char* str)} — tries to load the story from the encrypted string read from an NSS file.
+\end{itemize}
+
+\subsection{6.6 Steam Integration}
+
+The editor and the reader are integrated with the Steam platform through the Steamworks interface, for two purposes. The first is the exchange of stories. Through the Steam Workshop an author publishes a story from the editor, with a description, tags and a preview image, and updates it later; readers subscribe to stories and open them in the reader, and authors can load the stories of others into the editor.
+
+The second purpose is licensing. A copy of the tools has no key of its own: the license belongs to the Steam account that owns the application. When the editor starts, it asks Steam whether it was started through the Steam client, and if it was not, it closes so that Steam can start it. While it runs, its work area is drawn only while a user is logged on to Steam, and the reader repeats the same check every two seconds. The approach needs no protection scheme of its own, at the price that the tools cannot be used without the Steam client, an account and a connection.
+
+\subsection{6.7 Game Engine Plugin}
+
+The system is packaged in the way audio middleware such as FMOD and Wwise is: an authoring tool, a runtime library with a programming interface, and a plugin that connects the library to a game engine. The plugin was written for Unreal Engine 5.
+
+Unreal Engine is a 3D game engine developed by Epic Games and written in C++; version 5 was released in 2022. It supports plugins and can load third-party dynamic-link libraries, which makes it suitable for integrating middleware, and plugins can be distributed through the marketplace that Epic Games runs.
+
+Unreal Engine defines a data type for every kind of content, such as textures, models, materials, animations and sounds. A nonlinear story needs a data type as well, and the plugin defines one under the name Story. A story is imported and reloaded like any other content, through the import dialog or by dragging the file into the content browser.
+
+A story is held in Unreal Engine as an encrypted text string, which is passed through the API to the dynamic-link library of the system and loaded there. For every function of the API the plugin has a function bound to the systems of Unreal Engine, which can be called from C++ code and from Blueprints.
+
+These functions are not limited to narrative: the states of a system can also build user interfaces, drive gameplay or control audio dynamically. Such uses are outside the scope of this thesis, which stays with building a narrative and integrating it into Unreal Engine 5 (chapter 9).
+
+\subsection{6.8 Performance Measurements}
+
+The measurements in this section were made on the engine sources as they stand (version string 0.3.220410), compiled outside the project with g++ 11.4 at optimization level O2 for Linux and run on a single thread in a virtual machine with four cores of an AMD Ryzen 7 8845HS processor and 4 GB of RAM. Three compatibility changes were needed for this port, and none of them alters an algorithm: the random generator of the Microsoft C runtime was reproduced so that story files decrypt, two macros were adjusted, and a compiler-specific test of a type name in the evaluator was made portable. The same harness was also compiled with the Microsoft compiler (version 19.51, 64-bit, optimization level O2) against the unchanged engine sources and run on Windows on the same processor; those figures are given at the end of this section. Media resources were removed from the story before loading, and every figure is a median unless stated otherwise. Times are given in milliseconds (ms) and microseconds (µs). The harness and the raw results are kept with this paper, in the folder nst-measurements.
+
+The first experiment varies the length of one expression, built as a chain of comparisons joined by OR, in a story with two states.
+
+\begin{table}
+\caption{Compilation and evaluation time by expression length}
+\begin{tabular}{lll}
+Lexical tokens & Compile (ms) & Evaluate (µs) \\
+5 & 0.002 & 0.75 \\
+23 & 0.008 & 2.5 \\
+95 & 0.039 & 10.4 \\
+383 & 0.34 & 41 \\
+1019 & 1.88 & 103 \\
+3071 & 14.5 & 347 \\
+\end{tabular}
+\end{table}
+
+Evaluating a compiled expression is linear in its length, at roughly 0.1 µs per token, and an expression with 1019 tokens is evaluated in 0.10 ms, well inside the 0.5 ms observed during development. Compilation grows faster than linearly, but it happens only when an expression is edited or a story is loaded.
+
+The second experiment varies the number of states. The story is a chain in which every state becomes available when the previous one is active, and 200 consecutive activations are timed.
+
+\begin{table}
+\caption{Loading and activation time by number of states}
+\begin{tabular}{lll}
+States & Load (ms) & Activation (µs) \\
+250 & 13 & 97 \\
+1000 & 208 & 505 \\
+4000 & 4470 & 2415 \\
+\end{tabular}
+\end{table}
+
+The cost of one activation grows linearly with the number of states, at roughly 0.5 µs per state, because every state is tested again after each activation. Loading grows roughly with the square of the number of states: a story with 16,000 states did not finish loading within two minutes. Loading, and not evaluation, is therefore the limit on story size in the current implementation, and restricting the work done per compiled expression is the obvious next optimization.
+
+The third experiment uses the complete Proteus 01 story of chapter 8, with 235 states and 54 properties. Loading takes 19 ms. Compiling one of its 234 availability expressions takes 45 µs (95th percentile 59 µs, and 234 µs for the longest expression, which has 159 tokens); this figure includes a system-wide update of dependencies and so also grows with the number of states. Evaluating a compiled expression takes 0.40 µs (95th percentile 1.8 µs, maximum 5.3 µs). Over 200 seeded playthroughs in which an available state was chosen at random at every step, 8,098 activations took 244 µs each (95th percentile 312 µs, maximum 1.7 ms), and listing the available states took 0.45 µs.
+
+For stories of the size an author writes by hand, a choice of the reader therefore costs a fraction of a millisecond.
+
+The table below repeats the main figures on the Windows build, for the repaired story of section 8.8.
+
+\begin{table}
+\caption{The main figures on the two builds}
+\begin{tabular}{lll}
+Measure & Linux build & Windows build \\
+Evaluate an expression of 1019 tokens & 103 µs & 240 µs \\
+Compile an expression of 1019 tokens & 1.88 ms & 5.10 ms \\
+Activation in a chain of 250, 1000 and 4000 states & 97, 505 and 2415 µs & 160, 904 and 8698 µs \\
+Loading a chain of 250, 1000 and 4000 states & 13, 208 and 4470 ms & 14, 205 and 6309 ms \\
+Proteus 01: loading & 19 ms & 23 ms \\
+Proteus 01: compiling one expression & 45 µs & 52 µs \\
+Proteus 01: evaluating one expression & 0.40 µs & 1.2 µs \\
+Proteus 01: one activation & 244 µs & 452 µs (95th percentile 874 µs) \\
+\end{tabular}
+\end{table}
+
+The Windows build is slower on most of these figures, by a factor of about two, and on it the cost of an activation grows faster than linearly between 1000 and 4000 states. The conclusions stand: a choice on Proteus 01 costs about half a millisecond, and loading remains the limit on story size.
+
+\section{7 Authoring Tools}
+
+The editor is the interface between the author and the engine: every operation on a story is carried out by the engine, and the editor shows the result. Stories are stored as XML, either plain or in the NSS format, which is the same XML encrypted with a fixed key and stored as text; a simple text format, NTX, can be imported. This chapter describes the tools that follow from the research question: the views that show derived links (section 7.1), the generation of paths between two states (section 7.2) and the analysis by sampled playthroughs (section 7.3). Appendix A describes the windows of the editor.
+
+\subsection{7.1 Design of the Authoring Tools}
+
+The tools of the editor exist because the links of the free method are derived and not drawn. An author cannot see the structure of a story by looking at a single state, so the editor has to show it. Each tool answers one question that an author has while writing.
+
+\begin{table}
+\caption{Questions of the author and the tools that answer them}
+\begin{tabular}{ll}
+Question of the author & Tool \\
+What does this state need, and what needs it? & Dependency lists of the state editor (A.1) \\
+Which states exist, and what are their values? & Pool and table views (A.2.1, A.2.2) \\
+What does the whole structure look like? & Graph view (A.2.3) \\
+How can the reader get from one state to another? & Paths view (section 7.2, A.2.4) \\
+What happens on one particular playthrough? & Time controller and branches (A.5) \\
+What does the reader see? & Read in Editor and the reader (A.3, section 6.4) \\
+\end{tabular}
+\end{table}
+
+\begin{figure}
+\includegraphics{/draft-papers/papers/masters-thesis-figures/editor-overview.jpg}
+\caption{The interface of the nonlinear story editor with the Proteus 01 story loaded}
+\end{figure}
+
+\begin{figure}
+\includegraphics{/draft-papers/papers/masters-thesis-figures/state-editor-and-browser.jpg}
+\caption{The dialog state editor together with the states browser}
+\end{figure}
+
+\begin{figure}
+\includegraphics{/draft-papers/papers/masters-thesis-figures/graph-view.jpg}
+\caption{The view of the directed graph}
+\end{figure}
+
+\subsection{7.2 Path Generation}
+
+The paths view shows the paths that lead from one state to another. Because states can be repeatable, the number of different paths between two states is in general unbounded, so listing all of them is a task that never finishes; and once properties are involved, even the question of whether one state can be reached from another has no general algorithm (chapter 5). The view therefore generates a bounded number of paths on request. Every generation has a source, a destination and a maximum number of paths, and it runs on a separate processor thread, so its progress can be followed in the editor.
+
+The graph of states is traversed with a modified breadth-first search. Breadth-first search was chosen over depth-first search because it combines better with the main modification, which is the caching of the paths that are found. Every node keeps information about the paths through which it can be reached. Once a valid path between the two states is found, it is walked in reverse and every node on it is marked as one through which the target can be reached. When the search later meets a marked node, it ends along that branch, walks back in the same way and marks the nodes it passes. After all the nodes have been visited, the marked nodes form the subgraph of everything that leads to the target, and the paths are extracted from that subgraph, up to the given maximum. During development, on a system with about 500 states and about 5000 links between them, this algorithm found the subgraph in less than 1 millisecond and generated 10000 paths in 3.3 seconds on the development machine. On the Proteus 01 story and the setup of section 6.8, finding the subgraph from the start of the journey to each of its 11 terminal states took 0.07 ms; the enumeration of individual paths is part of the editor and was not measured there.
+
+\begin{figure}
+\includegraphics{/draft-papers/papers/masters-thesis-figures/paths-view.jpg}
+\caption{The view of the generated paths}
+\end{figure}
+
+The result is a vertical list of paths, each of them a horizontal list of states. The paths are ordered by the number of states they contain, so the path with the fewest intermediate states comes first. If the entry state is activated, every subsequent state shows the way in which it can be reached. The list gives an author a cross-section of the ways of getting from one state to another.
+
+The method has a limit: it does not take the properties of the system into account, so states that are bridged only through properties can be missing from the list of paths. A complete picture would require every node of the graph to keep the complete state of the system at that moment, which takes between 120 bytes and several megabytes depending on the content of the states, and the memory needed would exceed the capacity of current machines. The validity of a path is therefore tested on the dependencies between states alone, without a complete evaluation of the state.
+
+Two buttons start a generation: “Available” generates only the paths whose first state is available, and “Everything” generates all the paths that are found.
+
+\subsection{7.3 Exploration by Sampled Playthroughs}
+
+The paths view answers a question about two states and ignores properties. The questions an author most needs answered are about the whole story with its properties: can every state be reached, where can the reader get stuck, and what stands in the way of the parts that are never reached? Chapter 5 shows that these questions cannot be decided in general, so the analysis in this section answers them by sampling. It was built for this thesis as a program that drives the engine from outside the editor, and it consists of four parts.
+
+\begin{itemize}
+\item \textbf{A static check.} Every comparison is assumed to be able to hold or to fail, and the set of states that may become available is computed by adding states until nothing changes. A state outside this set can never become available, whatever the reader does.
+\item \textbf{Sampled playthroughs.} The story is played many times from different seeds. At every step one available state is chosen, either uniformly at random or by preferring the state that has been activated least often so far. The analysis records which states became available and active, which transitions occurred and in which state each playthrough ended.
+\item \textbf{A directed search.} Random play rarely gets deep into a story, so a second way of sampling keeps, for every state reached so far, the playthrough that reached it in the best condition, measured here by the remaining strength and food of the player. It repeatedly picks the state it has continued from least often, replays the stored playthrough up to that state and continues at random from there. The replay is exact because the system is deterministic.
+\item \textbf{Reports.} Coverage is the share of states and derived links that were reached. A final state is a declared ending if no other state mentions it, and a stuck state if other states mention it and yet none of them is available. The frontier is the set of states that never became available although a state they mention was activated; their expressions show what blocks the rest of the story.
+\end{itemize}
+
+Because the system is deterministic, every playthrough is identified by its seed and the choices made, so every finding can be replayed in the time controller. The results for the case study are given in section 8.7.
+
+\section{8 Case Study: Proteus 01}
+
+Proteus was a magazine in the form of an adventure game, published periodically in the 1980s \cite{ref19}. It was advertised as “a complete solo adventure game in magazine form” in which the reader plays the role of the Hero. Its subjects were fantasy and science fiction, and every issue had its own rules and options.
+
+The first issue, “The Tower of Terror”, is the case study of this thesis. It is suitable because it uses every element of the system: states, properties and all their options. The magazine is in English, so the implementation is in English as well.
+
+The original is played with two dice and a pen. On the way up the tower the player is likely to meet traps and monsters, and receives information and finds items that help on the journey. The magazine asks the player to keep this information on a sheet of paper and to update the sheet as the story goes on, and to draw a map of the tower. It also warns that a first attempt may fail, and that what is learned from it will help in the next one.
+
+The text is divided into numbered sections that make no sense when read in numerical order. Every section ends with a direction that tells the player which number to turn to next.
+
+The player has three scores: “Dexterity”, “Strength” and “Courage”. At the start of a game the player rolls one die and adds 8 for “Dexterity”, rolls two dice and adds 15 for “Strength”, and rolls one die and adds 6 for “Courage”. The scores can go down and up during the game, but never above their initial values.
+
+The monsters have “Strength” and “Dexterity” of their own, and a battle follows a fixed procedure. The player rolls two dice and adds the result to the monster's current “Dexterity”, which gives the monster's “fighting power”, then rolls two dice again and adds the result to their own “Dexterity”, which gives their own. The side with the lower “fighting power” loses 2 points of “Strength”, and if the two are equal nobody loses any. The battle ends when the “Strength” of the player or of the monster is 0 or less, and the side with “Strength” left has won. If the player's “Strength” is used up, the journey is over.
+
+The text also awards and deducts points, for example 2 points of “Dexterity” lost or 1 point of “Courage” gained, and the player records them on the sheet.
+
+The player starts with 5 pieces of food. At any moment of the journey except during a battle, the player may stop to eat: 1 piece of food is deducted and 5 points of “Strength” are added, but not beyond the initial “Strength”.
+
+The sections below show how these rules are implemented in the system.
+
+\subsection{8.1 Implementing Rules with Properties}
+
+The rules are implemented with properties. Every score of the player, such as “Strength”, “Dexterity” and “Courage”, is one property. A property can take a random value between a minimum and a maximum at the start of the story, and this simulates the rolling of dice. “Strength” is two dice plus 15, so its bounds are 15 plus the lowest roll of two dice, 2, which gives 17, and 15 plus the highest roll, 12, which gives 27. Every value in that range is within the rules. The other scores are set up in the same way.
+
+Every item the player can obtain is one property, with the value 1 if the item is in the player's possession and 0 if it is not.
+
+Events are treated like items. Every battle, for example, has a property of its own that is 1 while that battle is being fought and 0 otherwise (section 8.5).
+
+Items whose effects last several rounds are treated in the same way. If an effect lasts 3 rounds of a battle, the property tied to the effect receives the value 3 at the moment the player uses the item, and it decreases with every following round.
+
+\subsection{8.2 Implementing Links Between States}
+
+Every numbered section of Proteus is one state, but these are not all the states. The opening paragraphs that introduce the player to the journey are states as well, and so are the steps in which the player chooses the items to take along. Every battle consists of a set of states that repeat, which is a special case examined in section 8.5.
+
+Every numbered section that is not an end of the journey lists, at the bottom, the choices the player has. These choices are the basis of the availability expressions and of the dialog statements. If section 12, the state sBookmark12, lists section 42, the state sBookmark42, among its choices, then the availability expression of sBookmark42 contains \texttt{IS\_HAPPENING sBookmark12}: when sBookmark12 is active, sBookmark42 is one of the next choices. The dependencies between all the numbered sections are created in this way.
+
+Where the player must also possess an item, the availability expression is:
+
+\begin{verbatim}
+(
+    (IS_HAPPENING sBookmark24)
+    AND
+    (Item_CrystalKey IS_EQUAL_TO 1)
+)
+\end{verbatim}
+
+Where the choices of several sections lead to the same state, its availability expression has this form:
+
+\begin{verbatim}
+(IS_HAPPENING sBookmark35)
+OR
+(IS_HAPPENING sBookmark44)
+OR
+(IS_HAPPENING sBookmark193)
+\end{verbatim}
+
+The following sections describe the cases that need more than this.
+
+\subsection{8.3 Specific Cases of Global States}
+
+Two states act across the whole story. The first is the global state sStopForAMeal, which lets the player eat to regain “Strength” at any moment except at the start, before the food has been received, and during a battle. Its availability expression is \texttt{0 IS\_LESS\_THAN Item\_Rations}, and its change expressions deduct one ration and add 5 to “Strength”, so the state is no longer available once the food is used up.
+
+The second is sDeathStrength, which becomes available at the moment the player loses all “Strength”; its availability expression is \texttt{Score\_Strength IS\_LESS\_THAN 0.001}. It is exclusively available and excludes the global states, so when it is available it is the only available state, and it overrides the state through which the player eats.
+
+\subsection{8.4 Specific Cases of Excluding States}
+
+Excluding states are states during which the global states are not available. The states sFight, sNegativeFight and sPositiveFight are among them: the rules do not allow eating while a battle lasts, and eating is a global state. The states that end the journey are excluding states as well, because the player either cannot continue or has already finished.
+
+\subsection{8.5 Implementing Repeating States}
+
+The repeating states are the states of a battle. A battle has no fixed number of rounds: rounds take place until one of the participants has lost all “Strength”.
+
+A round begins in the state sFight, in which each participant receives its “fighting power” in a property of its own. While sFight is active, one of three states can be available, depending on how the two values compare. The first, sPositiveFight, has this availability expression:
+
+\begin{verbatim}
+(IS_HAPPENING sFight)
+AND
+(Score_FightingPower IS_MORE_THAN Creature_FightingPower)
+\end{verbatim}
+
+The second, sNegativeFight, has this one:
+
+\begin{verbatim}
+(IS_HAPPENING sFight)
+AND
+(Score_FightingPower IS_LESS_THAN Creature_FightingPower)
+\end{verbatim}
+
+The third outcome is a tie. The story originally had a state for it, sEqualFight, which was removed in the repairs of section 8.8 and had this availability expression:
+
+\begin{verbatim}
+(IS_HAPPENING sFight)
+AND
+(Score_FightingPower IS_EQUAL_TO Creature_FightingPower)
+\end{verbatim}
+
+The three states cover every outcome of a round. The state sPositiveFight changes the monster's “Strength” by -2 points, and sNegativeFight changes the player's “Strength” by -2 points.
+
+When the player's “Strength” is 0 or less, the only state that remains available is sDeathStrength. When the monster's is, the only available state is the one that follows the fight according to the numbered section. This is achieved with the property that marks the battle being fought, combined with the property for the monster's strength. The availability expression of such a state is:
+
+\begin{verbatim}
+(
+    (Fight_18 IS_EQUAL_TO 1)
+    AND
+    (Creature_Strength IS_LESS_THAN 0.1)
+)
+OR
+(
+    (Fight_85 IS_EQUAL_TO 1)
+    AND
+    (Creature_Strength IS_LESS_THAN 0.1)
+)
+OR
+(
+    (Fight_92 IS_EQUAL_TO 1)
+    AND
+    (Creature_Strength IS_LESS_THAN 0.1)
+)
+OR
+(
+    (Fight_118 IS_EQUAL_TO 1)
+    AND
+    (Creature_Strength IS_LESS_THAN 0.1)
+)
+\end{verbatim}
+
+In its change expressions this state sets the properties of all the battles it can follow back to 0.
+
+\subsection{8.6 The Case Study in Numbers}
+
+The figures in this section were computed from the Proteus 01 story file. They describe the story as it was before the repairs of section 8.8, which removed one state, added one property and changed a number of expressions.
+
+\begin{table}
+\caption{The structure of the Proteus 01 implementation}
+\begin{tabular}{ll}
+Measure & Value \\
+States & 235 (200 numbered sections and 35 others) \\
+Properties & 54 (21 battle flags, 14 potions, 7 items, 5 player scores, 4 effects, 3 creature values) \\
+Availability expressions & 234, with 2,444 tokens in total (median 9, 90th percentile 17, longest 159) \\
+Expressions that use only state predicates & 146 \\
+Expressions that use properties & 88 \\
+Derived links between states & 379 \\
+Change expressions & 191, on 87 states \\
+Dialog statements & 343 \\
+Repeatable states & 92 \\
+Global, exclusively available and global-excluding states & 1, 11 and 26 \\
+Words of story text & 13,673 \\
+\end{tabular}
+\end{table}
+
+The story was also played automatically. In 200 seeded playthroughs in which an available state was chosen at random at every step, a playthrough lasted 40 activations at the median and 77 at most, and the playthroughs ended in 12 different states; 25 of the 200 ended in sDeathStrength. Random choices are not human play, but they show that the story runs to an ending inside the engine. Section 8.7 examines much larger samples.
+
+\subsection{8.7 Exploration Results}
+
+The analysis of section 7.3 was run on the story in the form that section 8.6 describes, with 5,000 playthroughs for each of the two ways of choosing. Each batch took 88 seconds on the setup of section 6.8.
+
+\begin{table}
+\caption{Results of the exploration of Proteus 01}
+\begin{tabular}{lll}
+Measure & Random choice & Least-activated choice \\
+States that may become available (static check) & 235 of 235 & 235 of 235 \\
+States activated & 117 (50\%) & 113 (48\%) \\
+Playthroughs needed to reach that coverage & 300 & 1,000 \\
+Derived links exercised & 184 of 379 & 168 of 379 \\
+Length of a playthrough, median and maximum & 40 and 76 & 36 and 81 \\
+Declared endings reached & 7, in 4,243 playthroughs & 7, in 4,285 playthroughs \\
+Stuck states & 8, in 757 playthroughs & 4, in 715 playthroughs \\
+Frontier states & 6 & 7 \\
+\end{tabular}
+\end{table}
+
+Three results stand out. First, the static check finds no state that is dead by construction. Second, coverage stops at half of the story: after a few hundred playthroughs no new state is reached, the two ways of choosing reach the same 117 states between them, and section 200, the last numbered section of the adventure, is never reached. Third, about 15\% of the playthroughs end in a state from which the story was meant to continue.
+
+The stuck states and the frontier point to the causes.
+
+\begin{itemize}
+\item \textbf{Dice that are rolled twice.} Four numbered sections test a roll against a score of the player with two states, one for success and one for failure. Because every occurrence of DICE is rolled separately (section 4.9), both states can be unavailable at once. At three of these sections this happened in the sample, in 506 of the 757 stuck playthroughs with random choice, 445 of them at a single section.
+\item \textbf{A repeatable state with a successor that is not repeatable.} Section 1 of the story can be reached a second time, but the only state that follows it can happen once. The second visit ends the playthrough, which happened 115 times with random choice and 492 times with the other strategy.
+\item \textbf{A tie that cannot occur.} The state for a tie in a fight was never available in 10,000 playthroughs. Fighting power is computed with DICEX, which yields real numbers, so two values are practically never equal.
+\item \textbf{Items that are never obtained.} The remaining frontier states wait for a key, a lance or an effect whose only sources lie in the half of the story that is not reached, so one blocked route keeps a chain of others closed.
+\item \textbf{Stalls that the reports do not explain.} Fights stopped without an available continuation in 81 playthroughs with random choice, and two further sections account for 55.
+\end{itemize}
+
+The stalls of the last group were traced by printing the values of the properties and the expressions of the following states at the point where a playthrough stopped. Two further causes appeared. The states that follow the three fights in section 30 required the strength of the creature to be below 0, while a creature is defeated at exactly 0, so the story stopped whenever a creature was left with no strength at all. And the expression of section 193 demanded that the player have no silver key even when coming from section 76, from which the text sends every player on.
+
+All of these are defects of the story file and of the dice semantics, not of the sampling. They were not found while the case study was being written, and none of them is visible in the paths view, which ignores properties.
+
+\subsection{8.8 Repairing the Case Study}
+
+All of the causes were repaired in the story file, without changing the engine.
+
+\begin{itemize}
+\item \textbf{One roll for each check.} A property was added to hold a roll. Each of the four sections that ask for a roll now sets it with one change expression, and the two states that follow compare that property, one with the comparison and the other with its negation, so that exactly one of them is available. The side on which an equal score falls was taken from the text of each section.
+\item \textbf{Sections that can be visited again.} The 44 numbered sections that lie on cycles of the derived links, and two more that are reached again through fights, can now happen again. The states for choosing and using potions also lie on cycles but stay limited to one use, as intended.
+\item \textbf{Fights that end at zero.} The three states after the fights of section 30 now accept a creature whose strength is below 0.1, as every other fight in the story already did.
+\item \textbf{Section 193.} Its expression now admits every player who comes from section 76.
+\item \textbf{The tie.} The state for a tie and its mention in the expression of the fight were removed, because a tie cannot occur with real-valued rolls. Whole-number dice in the engine would be the alternative, and would call for this state again.
+\item \textbf{Fight flags.} Every fight sets a property that marks it as the fight in progress, and the state that follows a fight is expected to clear it. Two states did not, so the section in which the silver lance is found stayed available from anywhere in the story after its fight had been won. They now clear their flags.
+\item \textbf{Separate rolls for the two fighters.} The fighting power of the player and of the creature are set by two change expressions of the same state, which draw the same number (section 4.9). In every round the fighter with the higher Dexterity therefore won, and a fight could never turn. The roll of the creature now has its own seed.
+\end{itemize}
+
+In total the repairs added one property and seven change expressions, rewrote thirteen availability expressions and one change expression, made 46 states repeatable and removed one state. The exploration was then run again on the repaired story.
+
+\begin{table}
+\caption{Exploration of Proteus 01 before and after the repairs}
+\begin{tabular}{llll}
+Measure & Before, random choice & After, random choice & After, directed search \\
+States activated & 117 of 235 & 193 of 234 & 229 of 234 \\
+Derived links exercised & 184 of 379 & 298 of 377 & 363 of 377 \\
+Declared endings reached & 7 & 10 & 12 \\
+Playthroughs that end in a stuck state & 757 of 5,000 & 0 of 5,000 & 0 of 5,849 \\
+Section 200 reached & no & no & yes \\
+\end{tabular}
+\end{table}
+
+After the repairs no playthrough ends in a stuck state. Random play covers four fifths of the story instead of half, although it loses more fights, because fights have become real contests. The directed search, run for 160 seconds, reaches 229 states and finds a playthrough of 165 steps that ends in section 200; replayed on its own from its seed, every one of its steps is accepted, so the adventure can be won. The sections that this search did not reach were reached in the playthroughs recorded for section 10.2, so every state of the repaired story has been active in at least one playthrough.
+
+On the Windows build of section 6.8, which draws different random numbers, the results are of the same kind. In 5,000 random playthroughs none ended in a stuck state or reached the limit of steps; 191 states were activated, 11 declared endings were reached, and 7,503 rounds of combat were won against 9,043 lost, so the balance of the fights holds with the random generator of that build. A directed search of 120 seconds reached 229 states and 12 endings and found a playthrough of 164 steps that ends in section 200.
+
+\section{9 Proteus 01 in Unreal Engine 5}
+
+This chapter shows the case study running inside a game. The Proteus 01 story drives a small 3D scene in Unreal Engine 5 through the plugin of section 6.7, so that the story is read and its choices are made on objects in the scene instead of in the reader.
+
+The scene reflects the era in which Proteus 01 was published. Its content was made by Epic Games and is available free of charge, and its arrangement was made for this thesis.
+
+The story is imported into the Unreal Engine 5 editor as an NSS file. Blueprints written for the scene handle the interaction with the story and take input from the keyboard and the mouse.
+
+The story is displayed on the monitors placed in the scene. The player points the camera at a monitor and presses the left mouse button to start interacting with it, and the right mouse button to stop. A choice is made by typing its number and pressing Enter; the choice is passed to the system for nonlinear stories, and the result is drawn on the monitor.
+
+A game can activate states in other ways as well: when the player enters a certain space, when a timer runs out, or through a user interface. The system does not depend on the manner of interaction.
+
+This completes the integration of the system into Unreal Engine 5. Other game engines, and software unrelated to games, can be integrated in a similar way.
+
+\begin{figure}
+\includegraphics{/draft-papers/papers/masters-thesis-figures/unreal-scene-1.jpg}
+\caption{The scene of the Proteus 01 implementation in Unreal Engine 5}
+\end{figure}
+
+\begin{figure}
+\includegraphics{/draft-papers/papers/masters-thesis-figures/unreal-scene-2.jpg}
+\caption{A monitor in the scene, on which the story is displayed}
+\end{figure}
+
+\subsection{9.1 Plugin Architecture}
+
+The plugin consists of one Unreal Engine module with four parts.
+
+\begin{itemize}
+\item \textbf{The module} loads the dynamic-link library of the API, NSTAPI.dll, from the binaries folder of the plugin when the engine starts, and releases it when the engine shuts down.
+\item \textbf{The story asset} (\texttt{UNSTStoryAsset}) is the data type called Story in section 6.7. It holds the content of an NSS file as a string.
+\item \textbf{The asset factory} (\texttt{UNSTStoryAssetFactory}) registers the nss extension with the editor of Unreal Engine, so that a story file can be imported through the import dialog or by dragging it into the content browser. A companion class gives the asset its name, category and color in the content browser.
+\item \textbf{The actor} (\texttt{ANonlinearSystem}) owns one world of the API and refers to one story asset. It exposes the API to Blueprints as callable functions (GetSituation, GetNumStates, GetNumAvailableStates, GetStateNameAtIndex, GetDialogStatement, IsStateAvailable, ActivateState, ResetStory, GetPropertyValue and SetPropertyValue) and as five events to which a Blueprint can bind (OnAvailableStatesChanged, OnStateActivated, OnReset, OnStateAvailabilityChanged and OnPropertyValueChanged).
+\end{itemize}
+
+Every function of the actor is a thin wrapper around one function of the API, as the following excerpt from the plugin shows:
+
+\begin{verbatim}
+FString ANonlinearSystem::GetSituation()
+{
+    return FString(NST_GetActiveStateSituation(mWorld));
+}
+
+FString ANonlinearSystem::GetStateNameAtIndex(int32 index)
+{
+    return NST_GetStateNameAtIndex(mWorld, 1, index);
+}
+
+void ANonlinearSystem::ActivateState(FString stateName)
+{
+    NST_ActivateState(mWorld, ToStdString(stateName).c_str());
+}
+\end{verbatim}
+
+\subsection{9.2 Call Sequence}
+
+One interaction with the story passes through the following calls.
+
+\begin{enumerate}
+\item In the editor of Unreal Engine, the NSS file is imported and the factory stores its content in a story asset.
+\item When the actor is constructed it calls \texttt{NST\_CreateNewWorld} and keeps the returned handle.
+\item When play begins, the actor passes the content of its story asset to \texttt{NST\_LoadFromString} and binds its five events with \texttt{NST\_DelegateBindFunction}.
+\item To draw a monitor, the Blueprint reads the text with GetSituation, asks for the number of choices with GetNumAvailableStates and, for each of them, reads the name of the state with GetStateNameAtIndex and the text of the choice with GetDialogStatement.
+\item When the player types the number of a choice and presses Enter, the Blueprint calls ActivateState with the name of the chosen state.
+\item The engine for nonlinear systems activates the state and raises the events for the activated state and for the changed set of available states, and the Blueprint draws the monitor again.
+\item When the actor is destroyed it calls \texttt{NST\_DeleteWorld}.
+\end{enumerate}
+
+\subsection{9.3 Runtime Cost}
+
+The cost of the API calls was measured on the Proteus 01 story with the setup of section 6.8. The figures are the cost inside the engine for nonlinear systems; they do not include the string conversions and the Blueprint overhead of Unreal Engine, and they were not measured inside Unreal Engine.
+
+\begin{table}
+\caption{Cost of the API calls on the Proteus 01 story}
+\begin{tabular}{ll}
+API call & Cost \\
+NST\_GetActiveStateSituation & 0.01 µs \\
+NST\_GetPropertyValue & 0.02 µs \\
+NST\_IsStateAvailable & 0.04 µs \\
+NST\_GetDialogStatement & 0.10 µs \\
+NST\_GetNumAvailableStates & 0.35 µs \\
+NST\_GetStateNameAtIndex & 0.74 µs \\
+NST\_ActivateState & 244 µs (95th percentile 294 µs) \\
+\end{tabular}
+\end{table}
+
+Drawing a monitor with a handful of choices therefore costs a few microseconds. A choice costs about a quarter of a millisecond, which is about 1.5\% of the 16.7 ms available for one frame at 60 frames per second, and it is paid only when the player makes a choice and not in every frame. On the Windows build of section 6.8 the calls that read the state cost between 0.03 µs and 1.9 µs, and an activation costs 482 µs (95th percentile 873 µs), which is about 3\% of a frame.
+
+\section{10 Evaluation Against Explicit Links}
+
+The free method is evaluated in this chapter against the sequential method, in which every link is written explicitly. The evaluation has three parts. The first is a structural comparison computed from the story file of the case study. The second is a port of the case study to ink, a sequential tool, checked step by step against the engine. The third goes in the opposite direction: a story written in ink by the authors of ink is converted to this system and checked against the ink runtime. Taken together, the two ports show what each of the two methods states compactly and what it has to spell out.
+
+\subsection{10.1 Comparison with Explicit Links}
+
+The figures of section 8.6 allow a structural comparison with an encoding in which every link is written explicitly. Like those figures, the comparison in this section is computed from the story file as it was before the repairs of section 8.8. Section 10.2 repeats it on the repaired story, against a port to ink, so its counts differ slightly from the ones given here. The time an author needs was not measured.
+
+For 146 of the 234 expressions (62\%) the free method brings no saving. These expressions contain only state predicates, so they are an edge list written at the target instead of at the source, and the 379 derived links are the links a graph tool would draw.
+
+The saving comes from the remaining expressions, in two places. The first is combat. The 13 states that implement a fight serve all 21 battles in the story, because the battle in progress is identified by a property and not by a link. In an encoding with explicit links and no shared variables, every battle would need its own copy of these states: 273 states instead of 13. A sequential tool with variables and reusable flows can also avoid the copies, but there the reuse has to be programmed, while here it follows from the conditions.
+
+The second is the global state. Eating is one state with one expression, and it is available from the 209 states that do not exclude global states. With explicit links this is 209 links, or a shared fragment that has to be included in each of those 209 places.
+
+The cost of the method is visible in the same data. A state that can be reached from many places accumulates a long list of alternatives: the longest expression, that of sFight, has 159 tokens, and one state is mentioned by the expressions of 14 others.
+
+\subsection{10.2 A Port to Ink}
+
+The comparison of section 10.1 is computed from the story file. To test it against a real tool, the repaired story was ported to ink \cite{refInk}, and the port was checked against the engine step by step.
+
+\subsubsection{10.2.1 How the Port Is Made}
+
+The port is produced by a program and not written by hand. Every state becomes a knot that applies the changes of the state, shows its text and then offers choices. To obtain the choices, the availability expression of every state T is evaluated once for every other state S, with the predicate “IS\_HAPPENING S” taken as true and every other IS\_HAPPENING as false. If the result is false, there is no link. Otherwise what is left of the expression, which can only be tests on properties and on states that have been visited, becomes the condition of a choice from the knot of S to the knot of T. A state that cannot happen again adds the test that its knot has not been visited. Properties become variables, the bounds of a property are written out wherever it is changed, and a roll becomes a function.
+
+Twelve states have an expression that does not mention the active state, so they can become available wherever the reader is: the global state for eating, two exclusively available states (death, and the finding of the bronze key after the fight with the silver lance) and nine states that continue the story once a fight is won. Ink has no construct for a state of this kind, so the port mentions them in every knot: the exclusive ones as tests placed before the choices, the nine as a shared list of choices that every knot includes, and the global state as a choice that carries the place to return to. The knot of a section with a roll looks as follows.
+
+\begin{verbatim}
+=== sBookmark2 ===
+~ Roll_Check = roll(1, 12)
+(text of the section)
+- (opts)
+{ can_sBookmark116(): -> only(-> sBookmark116, "...") }
+{ can_sDeathStrength(): -> only(-> sDeathStrength, "Died.") }
+<- anywhere
++ {Roll_Check < Score_Dexterity and not sBookmark27} [Turn to 27] -> sBookmark27
++ {not (Roll_Check < Score_Dexterity) and not sBookmark81} [Turn to 81] -> sBookmark81
++ {can_sStopForAMeal()} [Stop for a meal] -> sStopForAMeal(-> opts)
++ -> END
+\end{verbatim}
+
+\subsubsection{10.2.2 Equivalence}
+
+The port was compiled with inkjs 2.4.0 and compared in lockstep with the engine, in the build of section 6.8. The engine played 5,232 playthroughs of the repaired story: 5,000 with random choices, and 232 that first follow the paths found by the directed search of section 7.3 and then continue at random. For every step the chosen state, every roll, the values of all 55 properties and the set of available states were recorded. The ink story was then given the same choices and the same rolls, and after every step its 55 variables and its set of choices were compared with the record.
+
+Over 255,983 steps and 46,919 rolls there was no difference. The playthroughs pass through all 234 states and end in all 12 declared endings, so the comparison covers the whole story.
+
+Played on its own, with its own rolls, the ink story also behaves like the engine. In 5,000 random playthroughs it reached 199 states and 10 endings, against 189 states and 10 endings for the engine, and its three most frequent endings took 29\%, 24\% and 14\% of the playthroughs, against 29\%, 26\% and 14\%.
+
+\subsubsection{10.2.3 Size}
+
+The table below compares the logic of the two encodings, the NST story and its ink port. The prose and the texts of the choices are the same on both sides and are left out. Tokens are counted with the lexical rules of each language, so the two columns can be compared only roughly.
+
+\begin{table}
+\caption{The logic of Proteus 01 in the two encodings}
+\begin{tabular}{lll}
+Part of the logic & NST story & Ink port \\
+Links from a section to its successors & 370 references in 221 expressions, 2,117 tokens & 370 choices, 2,161 tokens \\
+The 12 states that are available from anywhere & 12 expressions, 287 tokens & 925 lines, 9,302 tokens \\
+Changes to properties & 198 change expressions, 545 tokens & 200 lines, 1,347 tokens \\
+Structure and options & 174 options on states and 342 keys of choice texts & 694 lines, 2,838 tokens \\
+Total & 3,465 tokens & 2,191 lines, 15,648 tokens \\
+\end{tabular}
+\end{table}
+
+Three things can be read from the table.
+
+\begin{itemize}
+\item \textbf{Links are the same size.} For the states that follow from particular sections, every reference to a predecessor in an expression is one choice in the knot of that predecessor, 370 on each side, and the conditions carry over unchanged. This confirms the statement of section 10.1 that these expressions are an edge list written at the target instead of at the source.
+\item \textbf{Rules are not.} The twelve states that do not depend on the active state are twelve expressions with 287 tokens in the story. In the port they take 925 lines and 59\% of all tokens, because each of them has to be mentioned in every knot.
+\item \textbf{The engine does some of the work.} That a state cannot happen twice, that a property stays within its bounds and that the story ends when nothing is available are rules of the engine, set by an option or declared once. In ink they are written out at every place where they apply.
+\end{itemize}
+
+\subsubsection{10.2.4 Change Tasks}
+
+Seven changes were applied to the story, the port was generated again, and the edits on each side were counted. Every changed story was replayed in lockstep in 400 playthroughs, again without a difference.
+
+\begin{table}
+\caption{Edits needed for seven changes}
+\begin{tabular}{lll}
+Change & NST story & Ink port \\
+1. Add a section that is entered from one section and leads back to it & 1 state added, 1 expression edited & 1 knot added, 1 knot edited \\
+2. Add a section that is entered from three sections when the reader holds an item & 1 state added, 1 expression edited & 1 knot added, 3 knots edited \\
+3. Add an action that is offered everywhere and returns to where the reader was & 1 state added & 1 knot and 1 function added, 194 knots edited \\
+4. Add an ending that pre-empts every other choice when a condition holds & 1 state added & 1 knot and 1 function added, 219 knots edited \\
+5. Make a section that can be visited once repeatable & 1 option changed & 2 knots edited \\
+6. Remove a section with two predecessors and two successors & 1 state removed, 2 expressions edited & 1 knot removed, 2 knots edited \\
+7. Require an item on one existing link & 1 expression edited & 1 knot edited \\
+\end{tabular}
+\end{table}
+
+A link is written at its source in ink and at its target in NST. Adding or removing a section therefore edits its predecessors in ink and its successors in NST, and neither is cheaper in general: in the second change the three predecessors are named in one new expression but touch three knots, while in the sixth the two sides are symmetrical. A change to one link costs the same on both sides. The two encodings part where a rule holds everywhere, as in the third and fourth change: one state in the story, and one line in each of about two hundred knots of the port.
+
+\subsubsection{10.2.5 What the Comparison Shows}
+
+The port is generated, and an ink author would not write the story this way. With a shared knot through which every section passes, the third and fourth change would touch one place in ink as well. Such a structure has to be designed in advance and followed by every section, which is the programmed reuse that section 10.1 sets against the free method. The comparison also says nothing about the time an author needs, and it rests on one story.
+
+Within these limits the result is specific. In Proteus 01 the free method costs nothing in size where the story is a graph of sections, and it only moves each link from its source to its target. Its advantage is confined to the 5\% of the states that are rules instead of links, and there it is large.
+
+\subsection{10.3 The Reverse Direction: An Ink Story in This System}
+
+Section 10.2 moves a story that was written for this system into ink. This section does the opposite with The Intercept \cite{refIntercept}, a short game that the authors of ink published, under the MIT license, as their example of a complete story. It is an interrogation written as a deeply nested dialogue: 343 choices, each of which can be taken once, nested up to five levels deep, 122 points at which branches rejoin, and 21 variables.
+
+\subsubsection{10.3.1 How the Conversion Is Made}
+
+The conversion starts from the story as the ink compiler writes it, so that the compiler and not the converter decides what the source means. A program executes the compiled story symbolically: from every choice it follows the flow to the next set of choices, and wherever a condition on a variable or on a visit count decides the route, it follows both branches and records the condition. For each choice this gives the changes made on the way, the choices offered at the end and the condition of each route.
+
+Every choice becomes a state, and the choices offered after it name it in their availability expressions. A choice whose continuation can take several routes with different results becomes one state for each route, with the condition of the route in its expression. A choice inside a passage that is called from several places becomes one state for each place, because where the story continues depends on the caller. Variables become properties. Ink counts by itself how often each part of a story has been visited, and stories test these counts; a count that the story reads becomes a property, or a HAS\_HAPPENED test where it belongs to a single state. A choice that can be taken once becomes a state that cannot happen again.
+
+Of the 343 choices, 337 were converted; three of the others belong to a debug menu that is switched off, and for the remaining three the converter found no route on which they can be offered. The result has 371 states and an entry state, and 63 properties: 20 for variables, one for a temporary value and 42 for visit counts. Twenty-four choices needed more than one state because of their routes, and five because they are called from three places.
+
+\subsubsection{10.3.2 Equivalence}
+
+The check of section 10.2 was run in the other direction. The ink story was played 6,000 times with inkjs 2.4.0, half of the time with random choices and half preferring the choices taken least often so far, and the choices offered, the choice taken and the 20 variables were recorded at every step. The engine, in the build of section 6.8, then replayed each playthrough on the converted story.
+
+Over 166,868 steps the engine offered the same choices and held the same values at every step. The playthroughs take 309 of the 337 converted choices and reach 13 endings; the remaining 28 choices lie on routes that neither way of playing found, so they are converted but not tested. A quarter of the playthroughs, 1,500 with 41,561 steps, were also replayed on the Windows build, again without a difference.
+
+\subsubsection{10.3.3 Size}
+
+\begin{table}
+\caption{The Intercept in the two encodings}
+\begin{tabular}{lll}
+Measure & Ink original & NST version \\
+Units & 343 choices, 122 rejoining points, 60 named sections & 372 states \\
+Variables & 21 variables & 63 properties \\
+Links & 343 choices and 199 diverts & 1,100 references to predecessors \\
+Changes & 87 lines & 264 change expressions \\
+Tokens of logic & about 3,900 & 9,844 \\
+Words of prose & 13,695 & 27,532 \\
+\end{tabular}
+\end{table}
+
+The table reverses the result of section 10.2: there the ink version was four and a half times as large as the story, and here the version for this system is two and a half times as large as the ink original. Three properties of ink account for the difference.
+
+\begin{itemize}
+\item \textbf{Branches rejoin.} In ink the text and the changes that follow a set of choices are written once, at the point where the branches meet. A state has no such point, so whatever follows a choice is folded into the state of that choice. The prose is therefore stored twice on average, 87 lines of changes become 264 change expressions, and a state must name every choice that can lead to it, which gives 1,100 references for 343 choices.
+\item \textbf{The engine counts visits.} Tests such as “has this been said before” need no variable in ink. Here they need 42 properties and the changes that maintain them.
+\item \textbf{Text can depend on conditions.} The source contains 63 passages of text that appear only under a condition. The system has no means to state this inside one state: in 145 of the 371 states the text depends on a condition, and the converted story shows one of the versions. An exact conversion would split each of these states.
+\end{itemize}
+
+Nothing in the logic of the story was out of reach. Every condition and every change could be stated, and no rule of the ink runtime had to be approximated, which is why the comparison of behavior is exact.
+
+\subsubsection{10.3.4 Change Tasks}
+
+Four changes were made to the ink source, the story was compiled and converted again, and the two versions of the converted story were compared. Each changed story was again replayed in 300 playthroughs without a difference.
+
+\begin{table}
+\caption{Effect of four changes to the ink source on the converted story}
+\begin{tabular}{lll}
+Change & Ink source & NST version \\
+1. Add a choice to a set of choices that the reader returns to & 2 lines & 9 states added or replaced, 3 edited, 4 properties added \\
+2. Add a change of a variable at a point where branches rejoin & 1 line & 3 states edited \\
+3. Add a sentence at a point where branches rejoin & 1 line & 2 states edited \\
+4. Put a condition on one existing choice & 1 line & 1 state edited \\
+\end{tabular}
+\end{table}
+
+A change to one link costs the same on both sides, as in section 10.2. A change at a point where branches rejoin touches every state that leads there, and a new choice in a set that the reader returns to changes the bookkeeping of the whole set.
+
+\subsubsection{10.3.5 The Two Directions Together}
+
+Each language is compact for the kind of story it was designed for. A rule that holds everywhere is one state here and a line in every knot in ink; a dialogue whose branches rejoin is written once in ink and once for every branch here. The second story therefore does not show the free method to advantage, but it locates its limits more precisely than the first: the system lacks a way to let branches rejoin, text that depends on conditions, and visit counts that can be tested without a property. Each of these would be an addition to the engine and the editor, and none of them conflicts with the model of chapter 4.
+
+\section{11 Limitations and Future Work}
+
+The results of this thesis are bounded by the following limitations.
+
+\begin{itemize}
+\item \textbf{No study with authors.} The statements about how authors experience the free method rest on the experience of the author of this thesis in implementing the case study and on informal conversations with other authors. A structured study, in which several authors carry out the same task in a sequential tool and in the editor while time, errors and their impressions are recorded, is the most important missing piece.
+\item \textbf{One authored case study.} Proteus 01 is the only story that was written for the system. It was written for a book with numbered sections, and 62\% of its expressions only restate explicit links. The Intercept (section 10.3) is a second story, but it was converted by a program and not authored in the editor. A story designed from the start around properties would test the method on more favorable and more demanding ground.
+\item \textbf{The ports are generated.} The ink version of Proteus 01 in section 10.2 and the version of The Intercept for this system in section 10.3 were produced by programs and verified against the original in each case. They show where each language puts the same information, but neither is the story as an author of the target language would write it. The story was not ported to Twine, and no authoring effort was measured.
+\item \textbf{Some measurements are of a port.} The performance figures, the conformance tests, the exploration of the repaired story and a part of the replay of The Intercept were repeated on the Windows build (section 6.8). The step-by-step comparison of Proteus 01 with its ink version was made on the Linux build only, the cost of the plugin was not measured inside Unreal Engine, and the enumeration of paths in the editor was not measured.
+\item \textbf{Loading does not scale.} Loading time grows roughly with the square of the number of states (section 6.8), which limits stories to a few thousand states.
+\item \textbf{The repaired story has not been played by a reader.} The exploration found defects in the Proteus 01 story, and they were repaired in the story file (section 8.8). On both builds no sampled playthrough of the repaired story ends in a stuck state and a winning playthrough exists, but the story has not been played from start to finish by a person in the reader.
+\item \textbf{The exploration is a sample.} Sampling can show that a state is reachable or that the reader can get stuck, but it cannot prove the opposite, and the analysis runs outside the editor instead of being one of its tools.
+\item \textbf{The expression language has rough edges.} OR groups before AND, names that contain an operator cannot be used, combined terms fail without parentheses, and dice in separate expressions are rolled separately (section 4.9). An expression is only checked when it is compiled.
+\item \textbf{The file encryption is obfuscation.} Story files are encrypted with a fixed key, which discourages casual editing but does not protect the content.
+\end{itemize}
+
+\subsection{11.1 Applications Beyond Text}
+
+Nothing in the model is specific to text. A state can hold any content, and a new kind of content needs only a class derived from the base state. A state that holds a film clip would give an interactive film of the kind described in section 2.1, with the vote of an audience or the decision of a viewer activating the next state. A state that holds a question would give a test that adapts to the student, with properties recording what has been answered correctly. In a game, states can stand for levels, missions or events in the world, and they can be activated by what the player does as well as by explicit choices. Of these, only text and the integration with Unreal Engine 5 were implemented; the others are proposals.
+
+\subsection{11.2 Future Work}
+
+The limitations point to the next steps. The evaluation names three additions to the engine and the editor: a point at which branches rejoin, text that depends on conditions, and visit counts that can be tested without a property. The analysis by sampled playthroughs should become a tool of the editor, so that an author sees unreachable and stuck states while writing. The expression language needs the conventional precedence of operators and names that are matched as whole words, and loading has to scale beyond a few thousand states. Above all, the method has to be put in front of authors, in a study that compares it with a sequential tool on the same task.
+
+\section{12 Conclusion}
+
+This thesis asked what an author gains and loses when the links of a branching story are derived from conditions instead of written, and what tools that approach requires. The method was defined, specified and tested, implemented as a complete set of tools, applied to a gamebook of 234 states and compared with ink in both directions.
+
+The gain is in rules. A state whose availability does not depend on where the reader is has no counterpart among written links, and it is stated once. Twelve such states make up 5\% of Proteus 01 and account for more than half of the logic of its ink version, and adding one more is a single new state against a line in some two hundred knots.
+
+For the rest of a story the method is neutral. Most of the expressions of the case study, 62\% of them, only restate the references of the book, and in the ink version every such reference is exactly one choice. Derived links move a link from its source to its target; they do not remove it. A change therefore touches the successors of a section where ink touches its predecessors, and neither is cheaper in general.
+
+The loss is of two kinds. The first is in expression: the system has no point at which branches rejoin, no text that depends on conditions and no built-in visit counts, and a dialogue written in ink became two and a half times as large when it was converted. These are gaps of the implementation and not of the model, and each is a concrete addition. The second loss is in visibility. Because links are not written, the structure of a story exists only as a consequence of its expressions, and the author of the case study did not see that half of it was out of reach.
+
+This answers the second half of the question. The method requires views of the derived links, deterministic replay, and above all an analysis that plays the story and reports what it finds. Because the model is Turing-complete in its idealized form, reachability cannot be decided in general, and sampling is the practical means: it found the defects of the case study in under two minutes, and after the repairs every state has been reached and no sampled playthrough gets stuck. A system with derived links needs such an analysis as much as it needs an editor.
+
+The implementation is fast enough for stories written by hand, at about half a millisecond for a choice, and it runs inside Unreal Engine 5 through a plugin. What the thesis does not show is how authors experience the method. In informal contact it seemed counterintuitive at first, and whether its locality outweighs that, for authors with or without technical training, is the question that a study with authors has to answer next.
+
+\section{Appendix A: Editor Reference}
+
+This appendix describes the windows of the editor that the thesis refers to.
+
+\subsection{A.1 State Editor}
+
+The state editor is a window of the editor, opened with the “State Editor” entry of the “Window” menu. It has a simple and an advanced mode, which is selected in the “Settings” window. A story can be written in the simple mode alone; the advanced mode shows every option, and it is the one described here.
+
+Change expressions are entered in the “Change Expression” field. Every change expression belongs to a property, which is picked from a drop-down list that can be filtered. The “+” button on the right then adds the expression to the list for that property, and the “Update” button applies a change to an expression.
+
+The availability expression is entered in the “Availability Expression” field, in the language of section 4.5. The field highlights operators, states, properties and constant numbers in different colors. A context menu, opened with a right click inside the field, offers autocompletion: a left click inserts the name of a state or of a property, the DICE operator with its parameters, parentheses, or any operator of the language. If a parameter is selected when the menu is opened, the completion replaces it. The same menu copies, pastes, deletes and duplicates parameters.
+
+The next part lists the dialog statements. A dialog statement is a short text tied to a state, which is picked from a drop-down list that can be filtered; when that state is available, the statement is shown in the reader as a choice button. A statement tied to “\_\_ALL” applies to all states, unless a statement for a particular state says otherwise.
+
+The options of the state (section 4.2) are selected in the “Options” part.
+
+\subsection{A.2 States Browser}
+
+The states browser gives an ordered, filtered or otherwise organized overview of the states and of the links between them. It has four views, each a different cross-section for a different kind of search.
+
+\subsubsection{A.2.1 Pool View}
+
+The “pool” view lists all the states of the system, regardless of the links between them. It is a simple filtered list, useful for finding a state or a set of states whose name is known, and it has no advanced search.
+
+\subsubsection{A.2.2 Table View}
+
+The “table” view shows the states with the values of their parameters. Its search filter looks at all the parameters of the states; every space in the filter string starts a separate filter, and each filter is highlighted in its own color. The view is useful when what is sought is in the parameters of a state and not only in its name. Advanced filters select by the passive parameters of the states, and the display can be restricted to particular parameters.
+
+\subsubsection{A.2.3 Graph View}
+
+The “graph” view draws the complete system as a graph, with the links between the states. The color of a link depends on the passive parameters of the state from which it originates. The view is used mostly for building a mental map of the states while writing, because the spatial position of every state is easy to establish. It has the advanced search of the “table” view.
+
+\subsubsection{A.2.4 Paths View}
+
+The “paths” view shows paths that lead from one state to another state within the system. The view and its algorithm are described in section 7.2.
+
+\subsection{A.3 Story Preview}
+
+The story is previewed in the “Read in Editor” window, which has two parts: the situation of the active dialog state, and the choice buttons with the dialog statements of that state. By clicking a button the reader activates the dialog state tied to the statement and so moves on in the story.
+
+\subsection{A.4 Property Editor}
+
+The property editor lists the properties in the way the “pool” view of the states browser lists the states. The button to the left of the filter field adds a property, and the filter field filters the properties by name.
+
+\subsection{A.5 Time Controller}
+
+\begin{figure}
+\includegraphics{/draft-papers/papers/masters-thesis-figures/time-controller.jpg}
+\caption{The time controller}
+\end{figure}
+
+The time controller manages the branches of section 4.8: it moves the branch pointer and manages the branches themselves. Its window has three tabs: Time Control, Active Branch and Branch Browser.
+
+The “Time Control” tab rewinds and seeks through the time of a branch. The “Rewind” and “Advance” buttons move one step at a time, and the tool below them seeks directly to a numbered step. The “Reset” button brings the branch to the entry state, and below it is the complete history of the states activated in the branch.
+
+Resetting a branch keeps the seed of the system, brings the active state to the entry state and resets all the states. Resetting the system, with the reset button, differs in that a new seed is generated at random. The seed of a branch can be chosen in the “Seed” field.
+
+When a branch is rewound, the previously saved active state is activated and all the other states are brought to the moment at which that state was active; advancing does the same forward in time. The time slider places the branch pointer at a chosen point in time. The integrity of the system is preserved throughout.
+
+\subsection{A.6 Command History and Backups}
+
+Every action in the editor is the execution of a command. A command is defined for every change that can be made, and the editor keeps a history of the commands executed.
+
+The history is shown in a separate window, opened through the “Window” menu, the “Editor Utilities” submenu and the “Command History” entry. Clicking a command in this window moves backward or forward through the commands executed.
+
+A command consists of its parameters, a procedure that executes it and a procedure that reverts it. Going backward executes the inverse of each command: the inverse of writing text is deleting that text, which restores the previous state.
+
+Backups follow from the command history. After every n-th command, at a frequency that the author sets under “Backup Frequency” in the “Settings” menu, the editor keeps a copy of the complete state of the system. A backup is equivalent to the author saving the story, but it happens automatically, and the editor manages the versions that are kept.
+
+\begin{thebibliography}{99}
+\bibitem{ref15}J. Yellowlees Douglas, The End of Books—or Books Without End?: Reading Interactive Narratives. Ann Arbor, MI, USA: University of Michigan Press, 2001, doi: 10.3998/mpub.16751.
+
+\bibitem{ref7}B. Perron, D. Arsenault, M. Picard, and C. Therrien, “Methodological questions in ‘interactive film studies’,” New Review of Film and Television Studies, vol. 6, no. 3, pp. 233–252, 2008, doi: 10.1080/17400300802418552.
+
+\bibitem{ref3}B. Bostan and T. Marsh, “Fundamentals of interactive storytelling,” AJIT-e: Academic Journal of Information Technology, vol. 3, no. 8, pp. 19–42, Jul. 2012, doi: 10.5824/1309-1581.2012.3.002.x.
+
+\bibitem{ref1}E. J. Aarseth, Cybertext: Perspectives on Ergodic Literature. Baltimore, MD, USA: Johns Hopkins University Press, 1997, doi: 10.56021/9780801855788.
+
+\bibitem{ref6}M. Cowan, “Interactive media and imperial subjects: Excavating the cinematic shooting gallery,” NECSUS: European Journal of Media Studies, vol. 7, no. 1, pp. 17–44, 2018, doi: 10.25969/mediarep/3438.
+
+\bibitem{ref8}C. Hales, “Cinematic interaction: From Kinoautomat to Cause and Effect,” Digital Creativity, vol. 16, no. 1, pp. 54–64, 2005, doi: 10.1080/14626260500147777.
+
+\bibitem{ref13}A. M. Rezk and M. Haahr, “Beyond free will: Understanding approaches to agency and their suitability for Bandersnatch-like titles,” Entertainment Computing, vol. 43, Art. no. 100500, 2022, doi: 10.1016/j.entcom.2022.100500.
+
+\bibitem{ref2}E. Adams and A. Rollings, Fundamentals of Game Design. Upper Saddle River, NJ, USA: Pearson Prentice Hall, 2007.
+
+\bibitem{ref16}Naughty Dog, Crash Bandicoot 2: Cortex Strikes Back [Video game]. Sony Computer Entertainment, 1997.
+
+\bibitem{ref17}Naughty Dog, Jak and Daxter: The Precursor Legacy [Video game]. Sony Computer Entertainment, 2001.
+
+\bibitem{ref18}Galactic Cafe, The Stanley Parable [Video game]. 2013.
+
+\bibitem{ref19}D. Brunskill, “The Tower of Terror,” Proteus, no. 1. London, U.K.: IPC Magazines, 1984.
+\bibitem{refHMU}J. E. Hopcroft, R. Motwani, and J. D. Ullman, Introduction to Automata Theory, Languages, and Computation, 3rd ed. Boston, MA, USA: Pearson/Addison-Wesley, 2006.
+
+\bibitem{refMF}I. Millington and J. Funge, Artificial Intelligence for Games, 2nd ed. Burlington, MA, USA: Morgan Kaufmann, 2009.
+
+\bibitem{refHarel}D. Harel, “Statecharts: A visual formalism for complex systems,” Science of Computer Programming, vol. 8, no. 3, pp. 231–274, 1987, doi: 10.1016/0167-6423(87)90035-9.
+
+\bibitem{refTwine}C. Klimas, Twine [Software]. 2009. [Online]. Available: twinery.org.
+
+\bibitem{refInk}inkle, ink [Software]. 2016. [Online]. Available: github.com/inkle/ink.
+
+\bibitem{refIntercept}inkle, The Intercept [Video game and ink source]. 2016. [Online]. Available: github.com/inkle/the-intercept.
+
+\bibitem{refKW}M. Kreminski and N. Wardrip-Fruin, “Sketching a map of the storylets design space,” in Interactive Storytelling (ICIDS 2018), Lecture Notes in Computer Science, vol. 11318. Cham, Switzerland: Springer, 2018, doi: 10.1007/978-3-030-04028-4\_14.
+
+\bibitem{refFL}Failbetter Games, Fallen London [Browser game]. 2009. First released as Echo Bazaar.
+
+\bibitem{refShort}E. Short, “Storylets: You want them,” Emily Short's Interactive Storytelling [Blog], Nov. 2019. [Online]. Available: emshort.blog.
+
+\bibitem{refSTRIPS}R. E. Fikes and N. J. Nilsson, “STRIPS: A new approach to the application of theorem proving to problem solving,” Artificial Intelligence, vol. 2, no. 3–4, pp. 189–208, 1971, doi: 10.1016/0004-3702(71)90010-5.
+
+\bibitem{refRY}M. O. Riedl and R. M. Young, “Narrative planning: Balancing plot and character,” Journal of Artificial Intelligence Research, vol. 39, pp. 217–268, 2010, doi: 10.1613/jair.2989.
+
+\bibitem{refMinsky}M. L. Minsky, Computation: Finite and Infinite Machines. Englewood Cliffs, NJ, USA: Prentice-Hall, 1967.
+
+\bibitem{refRB}M. O. Riedl and V. Bulitko, “Interactive narrative: An intelligent systems approach,” AI Magazine, vol. 34, no. 1, p. 67, 2013, doi: 10.1609/aimag.v34i1.2449.
+
+\bibitem{refFacade}M. Mateas and A. Stern, “Structuring content in the Façade interactive drama architecture,” in Proc. First Artificial Intelligence and Interactive Digital Entertainment Conference (AIIDE), 2005, doi: 10.1609/aiide.v1i1.18722.
+
+\bibitem{refVersu}R. Evans and E. Short, “Versu—A simulationist storytelling system,” IEEE Transactions on Computational Intelligence and AI in Games, vol. 6, no. 2, pp. 113–130, 2014, doi: 10.1109/TCIAIG.2013.2287297.
+
+\bibitem{refSA}J. Garbe, M. Kreminski, B. Samuel, N. Wardrip-Fruin, and M. Mateas, “StoryAssembler: An engine for generating dynamic choice-driven narratives,” in Proc. 14th International Conference on the Foundations of Digital Games (FDG), 2019, doi: 10.1145/3337722.3337732.
+
+\bibitem{refLume}S. Mason, C. Stagg, and N. Wardrip-Fruin, “Lume: A system for procedural story generation,” in Proc. 14th International Conference on the Foundations of Digital Games (FDG), 2019.
+
+\bibitem{refMagerko}B. Magerko, “A comparative analysis of story representations for interactive narrative systems,” in Proc. Artificial Intelligence and Interactive Digital Entertainment Conference (AIIDE), 2007, pp. 91–94.
+
+\bibitem{refShibolet}Y. Shibolet, N. Knoller, and H. Koenitz, “A framework for classifying and describing authoring tools for interactive digital narrative,” in Interactive Storytelling (ICIDS 2018), Lecture Notes in Computer Science, vol. 11318. Cham, Switzerland: Springer, 2018, pp. 523–533.
+
+\bibitem{refGreen18}D. Green, C. Hargood, and F. Charles, “Contemporary issues in interactive storytelling authoring systems,” in Interactive Storytelling (ICIDS 2018), Lecture Notes in Computer Science, vol. 11318. Cham, Switzerland: Springer, 2018, pp. 501–513, doi: 10.1007/978-3-030-04028-4\_59.
+
+\bibitem{refGreen21}D. Green, C. Hargood, and F. Charles, “Use of tools: UX principles for interactive narrative authoring tools,” Journal on Computing and Cultural Heritage, vol. 14, no. 3, 2021, doi: 10.1145/3458769.
+
+\bibitem{refHargood22}C. Hargood and D. Green, “The authoring tool evaluation problem,” in The Authoring Problem, C. Hargood, D. Millard, A. Mitchell, and U. Spierling, Eds. Cham, Switzerland: Springer, 2022.
+
+\bibitem{refYarn}Yarn Spinner, “Storylets and saliency: A primer,” Yarn Spinner documentation. [Online]. Available: docs.yarnspinner.dev. Accessed: Dec. 2026.
+
+\bibitem{refArticy}Articy Software, “Conditions and instructions” and “Simulation mode,” articy:draft help center. [Online]. Available: www.articy.com/help. Accessed: Dec. 2026.
+
+\bibitem{refPartlan}N. Partlan, E. Carstensdottir, S. Snodgrass, E. Kleinman, G. Smith, C. Harteveld, and M. Seif El-Nasr, “Exploratory automated analysis of structural features of interactive narrative,” in Proc. AAAI Conference on Artificial Intelligence and Interactive Digital Entertainment (AIIDE), vol. 14, 2018, pp. 88–94, doi: 10.1609/aiide.v14i1.13019.
+
+\bibitem{refDendry}J. Otto, A. Chen, and A. M. Smith, “Dendryscope: Narrative designer support via symbolic analysis,” in Proc. AAAI Conference on Artificial Intelligence and Interactive Digital Entertainment (AIIDE), vol. 19, 2023, pp. 315–325.
+
+\end{thebibliography}
+
+\end{document}

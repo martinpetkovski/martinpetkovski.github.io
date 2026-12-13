@@ -10,14 +10,13 @@
       "language": "English"
     },
     {
-      "slug": "masters-thesis",
+      "slug": "masters-thesis-en",
       "title": "Analysis and Application of State Machines in the Design of Branching Systems, with Special Emphasis on Video Games",
       "author": "Martin Petkovski",
-      "updated": "September 2022",
-      "status": "Master's Thesis",
+      "updated": "December 2026",
+      "status": "Master's Thesis · Revised English Edition",
       "format": "Journal Paper Format",
-      "language": "Macedonian",
-      "pdf": "/MartinPetkovski-Master.pdf"
+      "language": "English"
     }
   ]
 }
