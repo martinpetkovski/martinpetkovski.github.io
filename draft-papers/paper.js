@@ -652,6 +652,15 @@
     function paginateFlow(documentView, paper, nodes, startingPageNumber, existingPage) {
         const pages = [];
         const queue = [...nodes];
+        /* Figures and tables cannot be split, so one that does not fit would
+           leave the rest of its column empty. They float instead, the way
+           LaTeX places them: the text that follows fills the space, and the
+           float opens the next page (deferredFloats) or the second column
+           of the same page (columnFloats). */
+        const deferredFloats = [];
+        const columnFloats = [];
+        const settledFloats = new WeakSet();
+        const minColumnGap = 32;
         let pageNumber = startingPageNumber;
         let page = existingPage || createContentPage(paper, pageNumber++);
         let flow = page.querySelector('.paper-page-flow');
@@ -667,11 +676,75 @@
             pages.push(page);
         }
 
-        while (queue.length > 0) {
+        const startNextPage = () => {
+            page = createContentPage(paper, pageNumber++);
+            flow = page.querySelector('.paper-page-flow');
+            documentView.appendChild(page);
+            pages.push(page);
+            queue.unshift(...deferredFloats.splice(0), ...columnFloats.splice(0));
+        };
+
+        const releaseColumnFloats = () => {
+            const floats = columnFloats.splice(0);
+
+            floats.forEach(float => settledFloats.add(float));
+            queue.unshift(...floats);
+        };
+
+        while (queue.length > 0 || deferredFloats.length > 0 || columnFloats.length > 0) {
+            if (queue.length === 0) {
+                if (columnFloats.length > 0) {
+                    releaseColumnFloats();
+                } else {
+                    startNextPage();
+                }
+
+                continue;
+            }
+
             const node = queue.shift();
+
+            /* Once one float is waiting, later ones wait behind it, so that
+               figures and tables keep the order of the source. */
+            if (isFloat(node) && deferredFloats.length > 0) {
+                deferredFloats.push(node);
+                continue;
+            }
+
+            if (isFloat(node) && columnFloats.length > 0) {
+                columnFloats.push(node);
+                continue;
+            }
+
+            const mayFloatToSecondColumn = isFloat(node) && !settledFloats.has(node) &&
+                flow.children.length > 0 && hasTwoColumns(flow) && !reachesSecondColumn(flow);
+
             flow.appendChild(node);
 
+            if (columnFloats.length > 0 && reachesSecondColumn(flow)) {
+                /* The text has filled the first column: the waiting floats
+                   open the second one, and the rest of the text follows. */
+                flow.removeChild(node);
+                const carried = [splitNodeToFit(node, flow, reachesSecondColumn) || node];
+                const possibleOrphan = flow.lastElementChild;
+
+                if (carried[0] === node && possibleOrphan && /^H[2-4]$/.test(possibleOrphan.tagName)) {
+                    flow.removeChild(possibleOrphan);
+                    carried.unshift(possibleOrphan);
+                }
+
+                queue.unshift(...carried);
+                releaseColumnFloats();
+                continue;
+            }
+
             if (!isColumnOverflowing(flow)) {
+                if (mayFloatToSecondColumn && startsInSecondColumn(node, flow) &&
+                    firstColumnGap(flow) > minColumnGap) {
+                    flow.removeChild(node);
+                    columnFloats.push(node);
+                }
+
                 continue;
             }
 
@@ -680,19 +753,18 @@
 
             if (continuation) {
                 queue.unshift(continuation);
-                page = createContentPage(paper, pageNumber++);
-                flow = page.querySelector('.paper-page-flow');
-                documentView.appendChild(page);
-                pages.push(page);
+                startNextPage();
                 continue;
             }
 
             if (flow.children.length === 0) {
                 flow.appendChild(node);
-                page = createContentPage(paper, pageNumber++);
-                flow = page.querySelector('.paper-page-flow');
-                documentView.appendChild(page);
-                pages.push(page);
+                startNextPage();
+                continue;
+            }
+
+            if (isFloat(node)) {
+                deferredFloats.push(node);
                 continue;
             }
 
@@ -705,10 +777,7 @@
                 queue.unshift(node);
             }
 
-            page = createContentPage(paper, pageNumber++);
-            flow = page.querySelector('.paper-page-flow');
-            documentView.appendChild(page);
-            pages.push(page);
+            startNextPage();
         }
 
         if (pages.length > 1 && pages.at(-1).querySelector('.paper-page-flow').children.length === 0) {
@@ -725,19 +794,63 @@
         return { pages, nextPageNumber: pageNumber };
     }
 
-    function splitNodeToFit(node, flow) {
+    function isFloat(node) {
+        return node.tagName === 'FIGURE';
+    }
+
+    function hasTwoColumns(flow) {
+        return getComputedStyle(flow).columnCount === '2';
+    }
+
+    function secondColumnStart(flow) {
+        const box = flow.getBoundingClientRect();
+
+        return box.left + box.width / 2;
+    }
+
+    function reachesSecondColumn(flow) {
+        const boundary = secondColumnStart(flow);
+
+        return Array.from(flow.children).some(child => (
+            Array.from(child.getClientRects()).some(rect => (
+                rect.width > 0 && rect.height > 0 && rect.left >= boundary
+            ))
+        ));
+    }
+
+    function startsInSecondColumn(node, flow) {
+        return node.getBoundingClientRect().left >= secondColumnStart(flow);
+    }
+
+    function firstColumnGap(flow) {
+        const box = flow.getBoundingClientRect();
+        const boundary = secondColumnStart(flow);
+        let contentBottom = box.top;
+
+        Array.from(flow.children).forEach(child => {
+            Array.from(child.getClientRects()).forEach(rect => {
+                if (rect.width > 0 && rect.height > 0 && rect.left < boundary) {
+                    contentBottom = Math.max(contentBottom, rect.bottom);
+                }
+            });
+        });
+
+        return box.bottom - contentBottom;
+    }
+
+    function splitNodeToFit(node, flow, overflows = isColumnOverflowing) {
         if (node.tagName === 'P') {
-            return splitParagraphToFit(node, flow);
+            return splitParagraphToFit(node, flow, overflows);
         }
 
         if (node.tagName === 'UL' || node.tagName === 'OL') {
-            return splitListToFit(node, flow);
+            return splitListToFit(node, flow, overflows);
         }
 
         return null;
     }
 
-    function splitParagraphToFit(paragraph, flow) {
+    function splitParagraphToFit(paragraph, flow, overflows = isColumnOverflowing) {
         const boundaries = collectSafeSplitPositions(paragraph);
 
         if (boundaries.length < 2) {
@@ -753,7 +866,7 @@
             const split = splitElementAtTextOffset(paragraph, boundaries[middle]);
 
             flow.appendChild(split.head);
-            const fits = !isColumnOverflowing(flow);
+            const fits = !overflows(flow);
             split.head.remove();
 
             if (fits) {
@@ -774,7 +887,7 @@
         return bestSplit.tail;
     }
 
-    function splitListToFit(list, flow) {
+    function splitListToFit(list, flow, overflows = isColumnOverflowing) {
         const items = Array.from(list.children);
 
         if (items.length < 2) {
@@ -791,7 +904,7 @@
 
             items.slice(0, middle).forEach(item => head.appendChild(item.cloneNode(true)));
             flow.appendChild(head);
-            const fits = !isColumnOverflowing(flow);
+            const fits = !overflows(flow);
             head.remove();
 
             if (fits) {
