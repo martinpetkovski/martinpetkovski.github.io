@@ -135,3 +135,6 @@ nst/docs/~$README.md
 nst/docs/~WRL1961.tmp
 game-prototypes/pong/assets/thejohn.wav
 game-prototypes/pong/assets/menu_music.wav
+
+# Claude project rules: local only, keep off the live site
+CLAUDE.md

@@ -3,7 +3,7 @@
 \date{December 2021}
 \paperlanguage{en}
 \paperstatus{Working Paper — This paper has not been peer reviewed}
-\paperkeywords{MKQR, QR payments, payment standards, e-invoicing, mobile banking, financial technology, interoperability, URI, North Macedonia, software validation}
+\paperkeywords{MKQR, QR payments, payment standards, e-invoicing, mobile banking, financial technology, interoperability, URI, Macedonia, software validation}
 
 \begin{document}
 \maketitle
@@ -22,7 +22,7 @@ The distinction between a \textit{payment instruction} and a \textit{payment rai
 
 MKQR is a Macedonian open and independent draft standard proposed by the Faculty of Information and Communication Technologies (FIKT), University ``St. Kliment Ohridski''--Bitola. The initiative defines a textual entity format based on a custom URI scheme and a standardized QR rendering. Its intended applications include invoices, utility bills, donations, person-to-person transfers, domestic payment forms, coupons, loyalty points, tokens, and other transaction-like entities \cite{mkqrrepo}. The repository includes the draft specification, a C++ generator and validator, a C-compatible application programming interface (API), automated tests, and a Windows Presentation Foundation example.
 
-The timing is institutionally relevant. As a candidate for membership of the European Union, North Macedonia is expected to align its payment legislation with the EU's revised Payment Services Directive (PSD2), which opens payment initiation and account information services to new licensed providers and strengthens customer authentication requirements \cite{psd2}. In parallel, Directive 2014/55/EU requires public contracting authorities in the EU to receive and process electronic invoices that conform to the European standard EN 16931, which defines a common semantic model for structured e-invoices \cite{dir201455,en16931}. MKQR is not part of either legal instrument, but it addresses an interface problem that becomes more visible as structured electronic invoices and mobile payment services expand.
+The timing is institutionally relevant. As a candidate for membership of the European Union, Macedonia is expected to align its payment legislation with the EU's revised Payment Services Directive (PSD2), which opens payment initiation and account information services to new licensed providers and strengthens customer authentication requirements \cite{psd2}. In parallel, Directive 2014/55/EU requires public contracting authorities in the EU to receive and process electronic invoices that conform to the European standard EN 16931, which defines a common semantic model for structured e-invoices \cite{dir201455,en16931}. MKQR is not part of either legal instrument, but it addresses an interface problem that becomes more visible as structured electronic invoices and mobile payment services expand.
 
 This paper makes five contributions:
 
@@ -302,7 +302,7 @@ The Swiss transition demonstrates the value of parallel operation and an announc
 
 \section{6 Conclusion and Future Work}
 
-MKQR addresses a concrete gap between electronic invoicing and mobile payment initiation in North Macedonia. Its main contribution is a compact, inspectable data representation beginning with \texttt{mkqr://pay?}, accompanied by field-level validation, national visual identity, monochrome output, and illustrative reference software. The draft covers more than a basic beneficiary-and-amount code: it includes alternative IBANs, structured and combined addresses, debtor data, reconciliation references, domestic payment-form fields, validation hooks, and alternative-value extensions.
+MKQR addresses a concrete gap between electronic invoicing and mobile payment initiation in Macedonia. Its main contribution is a compact, inspectable data representation beginning with \texttt{mkqr://pay?}, accompanied by field-level validation, national visual identity, monochrome output, and illustrative reference software. The draft covers more than a basic beneficiary-and-amount code: it includes alternative IBANs, structured and combined addresses, debtor data, reconciliation references, domestic payment-form fields, validation hooks, and alternative-value extensions.
 
 Comparison with the Swiss QR-bill confirms that embedding standardized account and payee data in invoices can replace manual payment slips when technical rules, visible presentation, banking support, and migration are coordinated. QRIS, BharatQR, and NQR demonstrate that national QR success additionally depends on regulated participation, routing and settlement interoperability, provider certification, risk management, and inclusive onboarding. Adoption research further indicates that usefulness, effort, facilitating conditions, privacy, and security perceptions must be designed and measured rather than assumed.
 

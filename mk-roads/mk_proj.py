@@ -29,7 +29,7 @@ FALSE_NORTHING = 0.0
 DATUMS = {
     # PROJ's default towgs84 for EPSG:6316. Used unless told otherwise.
     "balkans": (682.0, -203.0, 480.0, 0, 0, 0, 0),
-    # Published 7-parameter set for North Macedonia.
+    # Published 7-parameter set for Macedonia.
     "mk7": (521.756, -529.612, -756.408, -4.510, 4.883, -1.517, 5.279),
     # Neighbouring-country set, kept for comparison.
     "hrsi": (550.499, 164.116, 475.142, 0, 0, 0, 0),
@@ -38,7 +38,7 @@ DATUMS = {
 }
 DEFAULT_DATUM = "balkans"
 
-# Sanity envelope for North Macedonia in the state grid.
+# Sanity envelope for Macedonia in the state grid.
 X_RANGE = (7350000.0, 7700000.0)
 Y_RANGE = (4520000.0, 4720000.0)
 # ...and in WGS84.

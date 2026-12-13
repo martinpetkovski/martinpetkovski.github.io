@@ -277,7 +277,7 @@ def read_node_coords(path):
     if x is None or y is None:
         return None, "no coordinates found in text"
     if not mk_proj.plausible_grid(x, y):
-        return None, "coordinates outside North Macedonia: %s %s" % (x, y)
+        return None, "coordinates outside Macedonia: %s %s" % (x, y)
     return (x, y), None
 
 

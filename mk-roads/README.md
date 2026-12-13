@@ -1,6 +1,6 @@
 # MK Roads
 
-Every road node in the North Macedonian state road register, pulled out of the
+Every road node in the Macedonian state road register, pulled out of the
 official PDFs and put on a map.
 
 Data comes from the Public Enterprise for State Roads register at
