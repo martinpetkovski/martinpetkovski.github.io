@@ -10,15 +10,6 @@
       "language": "English"
     },
     {
-      "slug": "camera-management-architectures",
-      "title": "Stateless, Hybrid, and Stateful Camera Management in a Data-Driven C++ Game Engine: Architecture, Complexity, and Cache-Sensitive Performance",
-      "author": "Martin Petkovski",
-      "updated": "November 2025",
-      "status": "Working Paper — This paper has not been peer reviewed",
-      "format": "Journal Paper Format",
-      "language": "English"
-    },
-    {
       "slug": "masters-thesis",
       "title": "Analysis and Application of State Machines in the Design of Branching Systems, with Special Emphasis on Video Games",
       "author": "Martin Petkovski",

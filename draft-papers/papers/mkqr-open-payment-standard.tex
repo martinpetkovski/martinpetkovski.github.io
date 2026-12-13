@@ -1,6 +1,6 @@
 \title{MKQR: An Open URI-Based QR Payment Standard for Macedonian E-Invoicing and Mobile Banking}
 \author{Martin Petkovski and Ilija Jolevski}
-\date{August 2026}
+\date{December 2021}
 \paperlanguage{en}
 \paperstatus{Working Paper — This paper has not been peer reviewed}
 \paperkeywords{MKQR, QR payments, payment standards, e-invoicing, mobile banking, financial technology, interoperability, URI, North Macedonia, software validation}
@@ -14,15 +14,15 @@ The transition from cash and manually keyed payment orders to digital payment in
 
 \section{1 Introduction}
 
-Digital payments have moved from a supplementary banking channel to an important component of economic infrastructure. The World Bank's Global Findex 2025 reports that 79\% of adults globally owned a financial account in 2024, compared with 74\% in 2021, while mobile-phone ownership reached 86\% of adults \cite{worldbank2025}. Earlier Findex evidence already showed that the share of adults making digital payments in developing economies doubled between 2014 and 2021 \cite{worldbank2021}. These changes do not imply that cash has disappeared, nor that every digitized payment system is inclusive. They do show that payment initiation is increasingly expected to be immediate, mobile, and machine-readable.
+Digital payments have moved from a supplementary banking channel to an important component of economic infrastructure. The World Bank's Global Findex 2017 reports that 69\% of adults globally owned an account at a financial institution or through a mobile money provider in 2017, up from 62\% in 2014 and 51\% in 2011, and that 52\% of adults made or received digital payments \cite{worldbank2017}. These changes do not imply that cash has disappeared, nor that every digitized payment system is inclusive. They do show that payment initiation is increasingly expected to be immediate, mobile, and machine-readable.
 
 Invoices expose a persistent gap in that transition. An issuer may generate a digital invoice, deliver it by e-mail, and archive it electronically, yet the payer may still copy an account number, payment code, amount, and reference into a separate application. Manual transcription increases effort and creates opportunities for omitted digits, incorrect beneficiaries, and reconciliation failures. A standardized QR symbol can bridge the document and the payment interface: a banking application scans the symbol, parses the payment instruction, presents the decoded fields, and asks the user to authorize the transaction.
 
 The distinction between a \textit{payment instruction} and a \textit{payment rail} is fundamental. A QR code does not settle money, authenticate the payer, or prove that the printed creditor is legitimate. It transports data to a client. Settlement, account access, strong customer authentication, screening, fraud controls, and final authorization remain responsibilities of regulated payment service providers. This distinction prevents visual convenience from being confused with financial assurance.
 
-MKQR is a Macedonian open and independent draft standard proposed by the Faculty of Information and Communication Technologies (FIKT), University ``St. Kliment Ohridski''--Bitola. The initiative defines a textual entity format based on a custom URI scheme and a standardized QR rendering. Its intended applications include invoices, utility bills, donations, person-to-person transfers, domestic payment forms, coupons, loyalty points, tokens, and other transaction-like entities \cite{mkqrrepo,jolevski2024}. The repository includes the draft specification, a C++ generator and validator, a C-compatible application programming interface (API), automated tests, and a Windows Presentation Foundation example.
+MKQR is a Macedonian open and independent draft standard proposed by the Faculty of Information and Communication Technologies (FIKT), University ``St. Kliment Ohridski''--Bitola. The initiative defines a textual entity format based on a custom URI scheme and a standardized QR rendering. Its intended applications include invoices, utility bills, donations, person-to-person transfers, domestic payment forms, coupons, loyalty points, tokens, and other transaction-like entities \cite{mkqrrepo}. The repository includes the draft specification, a C++ generator and validator, a C-compatible application programming interface (API), automated tests, and a Windows Presentation Foundation example.
 
-The timing is institutionally relevant. North Macedonia's Law on Payment Services and Payment Systems has applied since 1 January 2023 and was designed to encourage new providers, competition, and compatibility with European payment practices \cite{mofpayments}. In January 2026, the Ministry of Finance and Public Revenue Office announced the launch of a national e-invoicing system \cite{mofeinvoice}. MKQR is not part of either legal instrument, but it addresses an interface problem that becomes more visible as structured electronic invoices and mobile payment services expand.
+The timing is institutionally relevant. As a candidate for membership of the European Union, North Macedonia is expected to align its payment legislation with the EU's revised Payment Services Directive (PSD2), which opens payment initiation and account information services to new licensed providers and strengthens customer authentication requirements \cite{psd2}. In parallel, Directive 2014/55/EU requires public contracting authorities in the EU to receive and process electronic invoices that conform to the European standard EN 16931, which defines a common semantic model for structured e-invoices \cite{dir201455,en16931}. MKQR is not part of either legal instrument, but it addresses an interface problem that becomes more visible as structured electronic invoices and mobile payment services expand.
 
 This paper makes five contributions:
 
@@ -40,9 +40,9 @@ The analysis is architectural and documentary. It does not claim transaction-vol
 
 \subsection{2.1 The Swiss QR-bill as a document-to-payment standard}
 
-The Swiss QR-bill is the closest operational analogue to MKQR. SIX Interbank Clearing introduced the QR-bill in June 2020, and it definitively replaced Switzerland's red and orange payment slips on 1 October 2022 \cite{sixoverview}. The transition is significant because it did not merely add a QR code to an invoice; it established a coordinated replacement for long-standing paper instruments across banks, postal channels, invoice issuers, accounting software, and consumers.
+The Swiss QR-bill is the closest operational analogue to MKQR. The QR-bill was launched in Switzerland on 30 June 2020, opening a transition period in which it circulates alongside the traditional red and orange inpayment slips; in January 2021, PostFinance and SIX announced that the old slips would be withdrawn from the market on 30 September 2022 \cite{sixenddate}. The transition is significant because it does not merely add a QR code to an invoice; it establishes a coordinated replacement for long-standing paper instruments across banks, postal channels, invoice issuers, accounting software, and consumers.
 
-The Swiss QR Code carries the information needed to initiate a payment, including an IBAN or QR-IBAN, creditor identity and address, amount and currency, debtor data, and a structured or unstructured reference. The payment section repeats core information in human-readable form so that the payer can verify decoded data and, when necessary, enter it manually. The Swiss profile also defines relationships between fields: a QR reference requires a QR-IBAN, whereas an ISO 11649 Creditor Reference is used with an ordinary IBAN \cite{sixguidelines,sixfaq}. Current Swiss Implementation Guidelines require structured addresses, illustrating that a successful standard continues to evolve after deployment.
+The Swiss QR Code carries the information needed to initiate a payment, including an IBAN or QR-IBAN, creditor identity and address, amount and currency, debtor data, and a structured or unstructured reference. The payment section repeats core information in human-readable form so that the payer can verify decoded data and, when necessary, enter it manually. The Swiss profile also defines relationships between fields: a QR reference requires a QR-IBAN, whereas an ISO 11649 Creditor Reference is used with an ordinary IBAN \cite{sixguidelines}. The implementation guidelines have already been revised several times since their first publication, most recently as version 2.2 in February 2021, illustrating that a successful standard continues to evolve after deployment.
 
 MKQR closely mirrors this bill-oriented model. Both standards place bank-account, payee, address, amount, currency, and reconciliation information inside a scannable symbol. Both distinguish structured and combined address representations in their design history, support QRR, SCOR, and no-reference modes, and seek to connect invoicing software with banking applications. The major difference is institutional maturity. The Swiss QR-bill is governed through the Swiss financial center, accompanied by implementation guidelines, processing rules, style requirements, validation tools, and a coordinated migration date. MKQR remains an open academic proposal with a reference implementation but without binding scheme rules, certification, or universal bank acceptance.
 
@@ -50,13 +50,13 @@ The Swiss experience supplies four lessons for MKQR. First, payment data and pri
 
 \subsection{2.2 QRIS, BharatQR, and NQR}
 
-Indonesia, India, and Nigeria demonstrate a second model: a national QR acceptance scheme connecting merchants, applications, payment service providers, and switching infrastructure. A 2025 systematic literature review by Asrihapsari, Putri, and Anaege analyzed 15 peer-reviewed studies and identified national QR implementations in all three countries. The review concludes that the schemes pursue financial inclusion, transaction efficiency, and transition toward cashless exchange, while research gaps remain in security, privacy, and macroeconomic effects \cite{asrihapsari2025}. These conclusions are best read as a synthesis of policy goals and research themes, not as proof that QR standardization alone causes inclusion.
+Indonesia, India, and Nigeria demonstrate a second model: a national QR acceptance scheme connecting merchants, applications, payment service providers, and switching infrastructure. Their official documentation frames these schemes around interoperability, efficiency, and wider use of electronic payments \cite{bankindonesiaqris,npcibharatqr,cbnqr}. Such statements are best read as policy goals, not as proof that QR standardization alone causes financial inclusion.
 
-Bank Indonesia launched the Quick Response Code Indonesian Standard (QRIS) on 17 August 2019 and required payment service providers offering QR payments to use it after the transition period. QRIS was developed with the national payments industry using EMVCo foundations so that one merchant code can be read by applications from different approved providers \cite{bankindonesiaqris}. Its merchant-presented and customer-presented modes, national merchant repository, switching participants, provider approval, transaction limits, and cross-border linkages show that interoperability is simultaneously technical, operational, and regulatory.
+Bank Indonesia launched the Quick Response Code Indonesian Standard (QRIS) on 17 August 2019 and required payment service providers offering QR payments to use it from 1 January 2020, after a transition period. QRIS was developed with the national payments industry using EMVCo foundations so that one merchant code can be read by applications from different approved providers \cite{bankindonesiaqris}. Its provider-approval process, switching arrangements, and per-transaction limits show that interoperability is simultaneously technical, operational, and regulatory.
 
 BharatQR was launched in India on 20 February 2017 through collaboration among the National Payments Corporation of India (NPCI) and major card networks under Reserve Bank of India direction. NPCI subsequently required integration of Unified Payments Interface credentials into the BharatQR specification, allowing a common symbol to represent card-linked and account-based payment identifiers \cite{npcibharatqr}. BharatQR's central contribution was to reduce scheme-specific merchant codes through a common interoperable acceptance representation.
 
-Nigeria Quick Response (NQR), operated within the Nigerian Inter-Bank Settlement System ecosystem, similarly provides a national scan-to-pay mechanism. NQR emphasizes account-based merchant acceptance, interoperability among participating institutions, and a common customer experience; NIBSS maintains implementation support and frequently asked questions for the service \cite{nibssnqr}. In the comparative literature, NQR is positioned as a tool for low-cost merchant digitization and financial inclusion, although evidence remains thinner than for QRIS and Indian payment systems \cite{asrihapsari2025}.
+Nigeria provides the most recent example. In January 2021, the Central Bank of Nigeria issued a Framework for Quick Response (QR) Code Payments that bases national QR payments on the EMV QR Code Specification, adopts the merchant-presented mode, and requires issuers, acquirers, switches, and processors to ensure full interoperability of QR schemes \cite{cbnqr}. The Nigeria Quick Response (NQR) service, operated by the Nigeria Inter-Bank Settlement System (NIBSS), followed shortly afterwards as an account-based national scan-to-pay solution \cite{nqrlaunch}. Because the scheme is new, published evidence on its outcomes is still limited.
 
 \begin{table}
 \caption{Comparative positioning of national QR initiatives and MKQR.}
@@ -65,7 +65,7 @@ System & Primary context & Governance & Payload orientation & Main lesson for MK
 Swiss QR-bill & Invoices and payment slips & SIX / Swiss financial center & Bill and credit-transfer data & Coordinate data, layout, validation, and migration \\
 QRIS & Merchant and customer QR payments & Bank Indonesia and industry & EMVCo-based acceptance data & Mandated provider interoperability and oversight \\
 BharatQR & Interoperable merchant acceptance & RBI, NPCI, and card networks & Card and UPI payment identifiers & Unify multiple funding schemes behind one code \\
-NQR & Account-based scan-to-pay & NIBSS ecosystem & Merchant and transaction data & Pair low-cost acceptance with national switching \\
+NQR & Account-based scan-to-pay & CBN framework and NIBSS & Merchant and transaction data & Pair low-cost acceptance with national switching \\
 MKQR & Bills, invoices, donations, and transfers & Open academic draft by FIKT & URI-based payment instruction & Build neutral tooling and multi-stakeholder governance \\
 \end{tabular}
 \end{table}
@@ -74,9 +74,9 @@ The comparison also establishes a boundary. QRIS, BharatQR, and NQR are not simp
 
 \subsection{2.3 User acceptance: UTAUT, usefulness, and effort}
 
-Venkatesh et al. formulated UTAUT by integrating eight earlier acceptance models. Its central constructs are performance expectancy, effort expectancy, social influence, and facilitating conditions, with behavioral intention and actual use as outcomes \cite{venkatesh2003}. TAM uses closely related concepts of perceived usefulness and perceived ease of use. These models do not replace security engineering, but they explain why a technically correct payment code can still fail: users must perceive a benefit, understand the workflow, have compatible applications, and trust the institutions around it.
+Venkatesh et al. formulated UTAUT by integrating eight earlier acceptance models. Its central constructs are performance expectancy, effort expectancy, social influence, and facilitating conditions, with behavioral intention and actual use as outcomes \cite{venkatesh2003}. TAM uses closely related concepts of perceived usefulness and perceived ease of use \cite{davis1989}. These models do not replace security engineering, but they explain why a technically correct payment code can still fail: users must perceive a benefit, understand the workflow, have compatible applications, and trust the institutions around it.
 
-Research on QRIS provides relevant evidence. In a study of 80 micro, small, and medium food-and-beverage enterprises in Jambi, performance expectancy and effort expectancy significantly influenced behavioral intention, while social influence and facilitating conditions were not individually significant in that sample \cite{pangestu2022}. A study of 239 QRIS users in Semarang found that performance expectancy, effort expectancy, and facilitating conditions influenced attitude; effort expectancy and facilitating conditions also had direct effects on behavioral intention \cite{wibowo2023}. A TAM study of 107 Indonesian SMEs found perceived usefulness to be significant for attitude and behavioral intention, and perceived ease of use to influence attitude and usefulness, though not behavioral intention directly \cite{syah2022}. A separate survey of 190 university students found perceived usefulness, ease of use, and privacy and security to affect behavioral intention toward QRIS \cite{kurnia2024}.
+Mobile-payment research provides relevant evidence. A critical review of the field found that studies have concentrated on consumer adoption and technology aspects, with a limited accumulation of new knowledge and similar findings across studies \cite{dahlberg2015}. In a UK study that extended UTAUT with innovativeness, risk, and trust, performance expectancy, social influence, innovativeness, and perceived risk significantly influenced non-users' intentions to adopt remote mobile payments, whereas effort expectancy did not \cite{slade2015}.
 
 The findings vary across samples, as adoption studies commonly do, but the engineering implication is consistent. MKQR should measurably reduce entry steps and transcription errors; scanning should work reliably across devices and print conditions; decoded beneficiary, amount, and reference fields should be legible before approval; and banking support should be broad enough that users do not encounter an unsupported code after learning to recognize it. Visual identity may aid discovery, but facilitating conditions are supplied by compatible applications, help materials, merchant or biller onboarding, and trusted institutional support.
 
@@ -90,7 +90,7 @@ This neutrality is valuable, but it is not equivalent to regulatory neutrality i
 
 \subsection{3.1 Analytical method and evidence base}
 
-This study uses a design-oriented technical analysis with three evidence sources. The first is the MKQR draft specification published in the project repository \cite{mkqrrepo}. The second is the FIKT conference paper that introduced MKQR for mobile banking and e-invoicing \cite{jolevski2024}. The third is comparative evidence from official payment-system documentation, international standards, and peer-reviewed adoption literature.
+This study uses a design-oriented technical analysis with two evidence sources. The first is the MKQR draft specification and reference implementation published in the project repository \cite{mkqrrepo}. The second is comparative evidence from official payment-system documentation, international standards, and peer-reviewed adoption literature.
 
 The analysis considers the proposed data model, validation and generation workflow, and application contexts. The accompanying software is treated solely as an illustrative reference and is not evaluated for conformity, completeness, security, or production readiness.
 
@@ -200,7 +200,7 @@ The visual standard offers two profiles. In the color profile, the dark QR modul
 
 This design serves three usability functions. First, consistent visual identity allows invoice recipients to recognize the intended scanner workflow. Second, national colors can make an unfamiliar technical artifact feel locally situated rather than vendor-specific. Third, a monochrome fallback preserves use on office printers, thermal printers, photocopies, and documents where color reproduction is unreliable.
 
-The design must preserve QR fundamentals. Finder, alignment, timing, and format patterns cannot be treated as decorative space. Light and dark modules need sufficient luminance contrast, and the complete symbol needs a quiet zone free from text, borders, or invoice graphics. ISO/IEC 18004:2024 specifies QR encoding, symbol format, error-correction rules, decoding, dimensions, and production-quality requirements \cite{iso18004}. MKQR should incorporate these requirements by reference and state any stricter national profile.
+The design must preserve QR fundamentals. Finder, alignment, timing, and format patterns cannot be treated as decorative space. Light and dark modules need sufficient luminance contrast, and the complete symbol needs a quiet zone free from text, borders, or invoice graphics. ISO/IEC 18004:2015 specifies QR encoding, symbol format, error-correction rules, decoding, dimensions, and production-quality requirements \cite{iso18004}. MKQR should incorporate these requirements by reference and state any stricter national profile.
 
 \subsection{4.2 Error correction and the central logo}
 
@@ -235,7 +235,7 @@ Accessibility requires more than a monochrome option. Instructions should not re
 
 The strongest MKQR use case is the payment layer of an electronic or printed invoice. An enterprise-resource-planning system already knows the creditor, invoice total, currency, due reference, and customer identifier. It can validate those values once and generate a code alongside human-readable data. The recipient's banking application reconstructs the transfer without manual re-entry. A structured reference allows the creditor's accounting system to reconcile the incoming payment with the invoice.
 
-MKQR should not be confused with the e-invoice itself. A compliant electronic invoice can contain tax, line-item, delivery, seller, buyer, and reporting data far beyond the appropriate capacity or privacy scope of a payment QR. The code should transport the minimum payment initiation subset and an invoice reference. This separation becomes particularly useful as North Macedonia develops a national e-invoicing system \cite{mofeinvoice}.
+MKQR should not be confused with the e-invoice itself. A compliant electronic invoice can contain tax, line-item, delivery, seller, buyer, and reporting data far beyond the appropriate capacity or privacy scope of a payment QR. The code should transport the minimum payment initiation subset and an invoice reference. This separation becomes particularly useful as structured e-invoicing based on the EN 16931 semantic model spreads across Europe \cite{en16931}.
 
 For business-to-business use, signed issuer profiles and deterministic references would support automated accounts payable. A scanner could import a proposed payment into an approval queue, but organizational authorization, segregation of duties, and limits would remain in the enterprise and bank systems. For consumer invoices, the benefit is fewer entry steps and fewer reference errors.
 
@@ -280,7 +280,7 @@ To reinforce its open-standard character, future governance can publish explicit
 
 \subsection{5.6 Inclusion, adoption, and ecosystem economics}
 
-QR codes can reduce merchant and biller hardware requirements because smartphones and printed paper replace dedicated card terminals for some workflows. International evidence links interoperable, accessible, efficient, standardized, safe, and reliable payment infrastructure with financial inclusion \cite{pafi}. BIS research also finds that QR transaction histories can help small firms form digital financial footprints and gain access to credit, though that evidence comes from a particular large-platform context and should not be generalized mechanically to MKQR \cite{beck2022}.
+QR codes can reduce merchant and biller hardware requirements because smartphones and printed paper replace dedicated card terminals for some workflows. International evidence links interoperable, accessible, efficient, standardized, safe, and reliable payment infrastructure with financial inclusion \cite{pafi}.
 
 MKQR's direct inclusion benefit is narrower: it can make account-based payment entry easier for people who already have access to a compatible device and payment account. It does not by itself solve account ownership, smartphone affordability, connectivity, disability access, financial literacy, or fees. A national program should therefore preserve manual and assisted channels, support low-cost applications, publish multilingual instructions, and monitor whether usage gaps emerge by age, income, location, disability, or gender.
 
@@ -308,80 +308,68 @@ Comparison with the Swiss QR-bill confirms that embedding standardized account a
 
 The current draft should therefore be regarded as a strong proof of concept and a foundation for collaborative specification development rather than a finished national scheme. Future technical work can consolidate the URI grammar, field dependencies, validation model, version policy, and visual profile through stakeholder review, implementation experience, and empirical scanner testing.
 
-Security work can explore optional issuer-authenticity mechanisms, user confirmation requirements, biller identity, replay and duplicate-payment handling, privacy minimization, secure validation-service behavior, and bank-side fraud controls. Software work can add mature bindings, independent implementations, and shared interoperability tests. Institutional work should establish a transparent multi-stakeholder body and pilot MKQR with Macedonian banking applications, accounting systems, utilities, and the developing national e-invoicing infrastructure.
+Security work can explore optional issuer-authenticity mechanisms, user confirmation requirements, biller identity, replay and duplicate-payment handling, privacy minimization, secure validation-service behavior, and bank-side fraud controls. Software work can add mature bindings, independent implementations, and shared interoperability tests. Institutional work should establish a transparent multi-stakeholder body and pilot MKQR with Macedonian banking applications, accounting systems, utilities, and future e-invoicing infrastructure.
 
 Future research should evaluate scan reliability under realistic print and camera conditions, compare completion time and error rate against manual payment entry, and test adoption constructs across demographic and business groups. A longitudinal pilot should measure successful-payment rate, reconciliation accuracy, support burden, fraud attempts, and accessibility outcomes. If these studies show operational benefit and the standard is placed under credible governance, MKQR could evolve from an academic initiative into an open national payment-initiation interface that complements existing regulated payment rails.
 
 \begin{thebibliography}{99}
 
-\bibitem{worldbank2025}
-World Bank, \textit{The Global Findex Database 2025: Connectivity and Financial Inclusion in the Digital Economy}, Washington, DC, 2025. Available: https://www.worldbank.org/en/publication/globalfindex/report.
-
-\bibitem{worldbank2021}
-World Bank, \textit{The Global Findex Database 2021: Financial Inclusion, Digital Payments, and Resilience in the Age of COVID-19}, Washington, DC, 2022. Available: https://openknowledge.worldbank.org/handle/10986/37578.
+\bibitem{worldbank2017}
+A. Demirgüç-Kunt, L. Klapper, D. Singer, S. Ansar, and J. Hess, \textit{The Global Findex Database 2017: Measuring Financial Inclusion and the Fintech Revolution}, World Bank, Washington, DC, 2018, doi: 10.1596/978-1-4648-1259-0.
 
 \bibitem{mkqrrepo}
-Faculty of Information and Communication Technologies--Bitola, ``MKQR draft standard,'' GitHub repository, 2024. Available: https://github.com/fiktedu/mkqr.
+Faculty of Information and Communication Technologies--Bitola, ``MKQR draft standard,'' GitHub repository, 2021. Available: https://github.com/fiktedu/mkqr.
 
-\bibitem{jolevski2024}
-I. Jolevski, N. Blazheska-Tabakovska, S. Savoska, B. Ristevski, and A. Bocevska, ``MKQR Bill Standard and its Application on Mobile Banking and e-Invoicing,'' in \textit{Proceedings of the 16th ICT Innovations Conference}, Ohrid, North Macedonia, 2024, pp. 213--224. Available: https://proceedings.ictinnovations.org/2024/paper/608/mkqr-bill-standard-and-its-application-on-mobile-banking-and-e-invoicing.
+\bibitem{psd2}
+European Parliament and Council of the European Union, ``Directive (EU) 2015/2366 on payment services in the internal market,'' \textit{Official Journal of the European Union}, L 337, pp. 35--127, Dec. 23, 2015.
 
-\bibitem{mofpayments}
-Ministry of Finance, Republic of North Macedonia, ``Financial market will be open for new service providers, new services, lower costs and consumer protection,'' Apr. 19, 2022. Available: https://arhiva.finance.gov.mk/2022/04/19/mof-financial-market-will-be-open-for-new-service-providers-new-services-lower-costs-and-consumer-protection/?lang=en.
+\bibitem{dir201455}
+European Parliament and Council of the European Union, ``Directive 2014/55/EU on electronic invoicing in public procurement,'' \textit{Official Journal of the European Union}, L 133, pp. 1--11, May 6, 2014.
 
-\bibitem{mofeinvoice}
-Ministry of Finance, Republic of North Macedonia, ``Launch of the E-Invoicing System--a major step in combating informal economy and reforming public finances,'' Jan. 5, 2026. Available: https://finance.gov.mk/en-GB/odnosi-so-javnost/novosti/dimitrieska-kocoska-sistemot-e-faktura-seriozen-cekor-vo-borbata-so-sivata-ekonomija-i-reforma-vo-javnite-finansii.
+\bibitem{en16931}
+European Committee for Standardization, \textit{EN 16931-1:2017--Electronic Invoicing--Part 1: Semantic Data Model of the Core Elements of an Electronic Invoice}, 2017.
 
-\bibitem{sixoverview}
-SIX Interbank Clearing Ltd, ``QR-bill--Swiss Payment Standards,'' 2026. Available: https://www.six-group.com/en/products-services/banking-services/payment-standardization/standards/qr-bill.html.
+\bibitem{sixenddate}
+PostFinance Ltd and SIX, ``Current inpayment slips to be withdrawn from the market by 30 September 2022,'' press release, Jan. 19, 2021. Available: https://www.six-group.com/dam/download/banking-services/billing-and-payments/qr-bill/point-de-presse/medienmitteilung-enddatum-esr-19012021-postfinance-six-final-en.pdf.
 
 \bibitem{sixguidelines}
-SIX Interbank Clearing Ltd, \textit{Swiss Implementation Guidelines for the QR-bill}, version 2.3, Nov. 20, 2023. Available: https://www.six-group.com/dam/download/banking-services/standardization/qr-bill/ig-qr-bill-v2.3-en.pdf.
-
-\bibitem{sixfaq}
-SIX Interbank Clearing Ltd, ``FAQs: Payment Standards in Switzerland,'' 2026. Available: https://www.six-group.com/en/products-services/banking-services/payment-standardization/downloads-faq/faq.html.
-
-\bibitem{asrihapsari2025}
-A. Asrihapsari, I. S. Putri, and A. E. Anaege, ``Analysis of National QR Code Payment Systems: Practices in 3 Developing Countries (Indonesia, Nigeria, and India),'' \textit{AKUMULASI: Indonesian Journal of Applied Accounting and Finance}, vol. 4, no. 1, pp. 76--95, 2025, doi: 10.20961/akumulasi.v4i1.2539.
+SIX Interbank Clearing Ltd, \textit{Swiss Implementation Guidelines for the QR-bill}, version 2.2, Feb. 22, 2021. Available: https://www.six-group.com/dam/download/banking-services/standardization/qr-bill/ig-qr-bill-v2.2-en.pdf.
 
 \bibitem{bankindonesiaqris}
-Bank Indonesia, ``Quick Response Code Indonesian Standard (QRIS),'' 2026. Available: https://www.bi.go.id/en/fungsi-utama/sistem-pembayaran/ritel/kanal-layanan/qris/default.aspx.
+Bank Indonesia, \textit{Regulation of the Board of Governors No. 21/18/PADG/2019 on the Implementation of the National Standard on Quick Response Code for Payment}, Aug. 16, 2019. Available: https://www.bi.go.id/en/publikasi/peraturan/Documents/PADG_211819.pdf.
 
 \bibitem{npcibharatqr}
 National Payments Corporation of India, ``Integration of Bharat QR with UPI credentials,'' Circular NPCI/2017-18/PD/004, Aug. 10, 2017. Available: https://www.npci.org.in/PDF/npci/upi/circular/2017/Circular28-Scanning-integrated-Bharat-through-UPI.pdf.
 
-\bibitem{nibssnqr}
-Nigeria Inter-Bank Settlement System Plc, ``Nigeria Quick Response Code--Frequently Asked Questions,'' July 21, 2024. Available: https://contactcentre.nibss-plc.com.ng/support/solutions/folders/47000778052.
+\bibitem{cbnqr}
+Central Bank of Nigeria, \textit{Framework for Quick Response (QR) Code Payments in Nigeria}, Jan. 2021.
+
+\bibitem{nqrlaunch}
+O. Chima, ``Simplifying Nigeria's Payment System,'' \textit{ThisDay}, Apr. 7, 2021. Available: https://www.thisdaylive.com/2021/04/07/simplifying-nigerias-payment-system/.
 
 \bibitem{venkatesh2003}
 V. Venkatesh, M. G. Morris, G. B. Davis, and F. D. Davis, ``User Acceptance of Information Technology: Toward a Unified View,'' \textit{MIS Quarterly}, vol. 27, no. 3, pp. 425--478, 2003, doi: 10.2307/30036540.
 
-\bibitem{pangestu2022}
-M. G. Pangestu and J. P. K. Pasaribu, ``Behavior Intention Penggunaan Digital Payment QRIS Berdasarkan Model Unified Theory of Acceptance and Use of Technology (UTAUT),'' \textit{Jurnal Ilmiah Manajemen dan Kewirausahaan}, vol. 1, no. 1, 2022, doi: 10.33998/jumanage.2022.1.1.23.
+\bibitem{davis1989}
+F. D. Davis, ``Perceived Usefulness, Perceived Ease of Use, and User Acceptance of Information Technology,'' \textit{MIS Quarterly}, vol. 13, no. 3, pp. 319--340, 1989, doi: 10.2307/249008.
 
-\bibitem{wibowo2023}
-R. I. Wibowo, ``Analisis Model UTAUT pada Pengguna QRIS di Kota Semarang,'' \textit{Jurnal Ilmiah Ekonomi Islam}, vol. 9, no. 2, 2023, doi: 10.29040/jiei.v9i2.9908.
+\bibitem{dahlberg2015}
+T. Dahlberg, J. Guo, and J. Ondrus, ``A Critical Review of Mobile Payment Research,'' \textit{Electronic Commerce Research and Applications}, vol. 14, no. 5, pp. 265--284, 2015, doi: 10.1016/j.elerap.2015.07.006.
 
-\bibitem{syah2022}
-D. H. Syah, F. R. Dongoran, E. W. Nugrahadi, and R. Aditia, ``Understanding the Technology Acceptance Model in the QRIS Usage: Evidence from SMEs in Indonesia,'' \textit{International Journal of Research in Business and Social Science}, vol. 11, no. 6, pp. 12--19, 2022, doi: 10.20525/ijrbs.v11i6.1917.
-
-\bibitem{kurnia2024}
-E. Kurnia and M. Yolanda, ``Impact of Perceived Usefulness, Ease of Use, and Privacy and Security on QRIS Adoption: Mediating Role of Behavioral Intention,'' \textit{Marketing Management Studies}, vol. 4, no. 2, pp. 157--169, 2024, doi: 10.24036/mms.v4i2.504.
+\bibitem{slade2015}
+E. L. Slade, Y. K. Dwivedi, N. C. Piercy, and M. D. Williams, ``Modeling Consumers' Adoption Intentions of Remote Mobile Payments in the United Kingdom: Extending UTAUT with Innovativeness, Risk, and Trust,'' \textit{Psychology \& Marketing}, vol. 32, no. 8, pp. 860--873, 2015, doi: 10.1002/mar.20823.
 
 \bibitem{rfc3986}
 T. Berners-Lee, R. Fielding, and L. Masinter, ``Uniform Resource Identifier (URI): Generic Syntax,'' IETF RFC 3986, Jan. 2005. Available: https://www.rfc-editor.org/rfc/rfc3986.html.
 
 \bibitem{iso18004}
-International Organization for Standardization, \textit{ISO/IEC 18004:2024--Information Technology--Automatic Identification and Data Capture Techniques--QR Code Bar Code Symbology Specification}, 4th ed., 2024.
+International Organization for Standardization, \textit{ISO/IEC 18004:2015--Information Technology--Automatic Identification and Data Capture Techniques--QR Code Bar Code Symbology Specification}, 3rd ed., 2015.
 
 \bibitem{iso11649}
-International Organization for Standardization, \textit{ISO 11649:2009--Financial Services--Core Banking--Structured Creditor Reference to Remittance Information}, 2009, confirmed 2025.
+International Organization for Standardization, \textit{ISO 11649:2009--Financial Services--Core Banking--Structured Creditor Reference to Remittance Information}, 2009.
 
 \bibitem{pafi}
 Committee on Payments and Market Infrastructures and World Bank Group, \textit{Payment Aspects of Financial Inclusion}, Bank for International Settlements and World Bank Group, 2016. Available: https://www.bis.org/cpmi/publ/d144.htm.
-
-\bibitem{beck2022}
-T. Beck, L. Gambacorta, Y. Huang, Z. Li, and H. Qiu, ``Big Techs, QR Code Payments and Financial Inclusion,'' BIS Working Papers, no. 1011, May 2022. Available: https://www.bis.org/publ/work1011.htm.
 
 \end{thebibliography}
 
