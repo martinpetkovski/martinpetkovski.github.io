@@ -78,7 +78,12 @@ The sequential method is not limited to trees. Twine and ink have variables, con
 
 \subsection{3.2 The Free Method: Derived Links}
 
-In the free method the author writes no links. Every state has an availability expression, which may refer to other states (whether one is active, or has been active) and to numeric properties, and every state may change properties when it becomes active. After each step the system evaluates the expressions and offers the reader the states that are available. A link from state A to state B exists only in the sense that the expression of B mentions A.
+In the free method the author writes no links. Every state has an availability expression, which may refer to other states (whether one is active, or has been active) and to numeric properties, and every state may change properties when it becomes active. After each step the system evaluates the expressions and offers the reader the states that are available. A link from state A to state B exists only in the sense that the expression of B mentions A. The figure below shows the same three states and one rule in both methods.
+
+\begin{figure}
+\includegraphics{/draft-papers/papers/masters-thesis-figures/links-written-and-derived.svg}
+\caption{Three states and one rule with written links (above) and with derived links (below). With written links the rule for eating is repeated in every state. With derived links it is a single state, and the links from A are not written anywhere}
+\end{figure}
 
 The intended benefit is locality. To add a state, the author writes its own expression and does not edit the states that lead to it, and a rule that holds everywhere is a single state whose expression mentions no other state. The expected cost is the reverse of the benefit: the structure of the story is not written down anywhere, so the author cannot see it without tools, and the model is less familiar than a chain of passages. The method was conceived in the hope that authors without programming experience could work with it. This thesis does not test that hope; it examines what the method does to the size of a story and to the cost of a change, and what tools it needs.
 
@@ -287,6 +292,13 @@ An activation consists of three steps, and their order matters:
 \item The availability expressions of the candidate states are evaluated. The candidates are the states whose expressions mention the activated state, the states whose expressions mention a property that it changed, and the global states, unless the activated state excludes them.
 \end{enumerate}
 
+The figure below places these steps in the cycle that the system repeats.
+
+\begin{figure}
+\includegraphics{/draft-papers/papers/masters-thesis-figures/activation-cycle.svg}
+\caption{One step of the system. The choice of the reader (1) starts the three steps of an activation (2 to 4), which read and change the configuration}
+\end{figure}
+
 The build measured in section 6.8 takes the simpler route of testing every state again after each activation; restricting the test to the candidates listed above is an optimization with the same result.
 
 \subsection{4.8 Branches}
@@ -457,11 +469,6 @@ The reader is a separate program that only plays a story. The generator produces
 
 The window has two areas. One shows the text and the media of the active state, and the other shows the available states as buttons, together with controls for returning to the main menu, saving and resetting. A story is loaded from a file or from the Steam Workshop, and its appearance can be changed with style sheets and scripts that the story carries.
 
-\begin{figure}
-\includegraphics{/draft-papers/papers/masters-thesis-figures/reader.jpg}
-\caption{The reader}
-\end{figure}
-
 \subsection{6.5 Public Programming Interface}
 
 Third-party software communicates with the system through a public application programming interface (API). The API was developed for the integration with Unreal Engine 5. It is a set of C functions, exported from a DLL file and bound to the object-oriented C++ code behind them. C was chosen because functions exported in this way can be bound to any other programming language and called there as native ones.
@@ -585,11 +592,6 @@ What does the reader see? & Read in Editor and the reader (A.3, section 6.4) \\
 \begin{figure}
 \includegraphics{/draft-papers/papers/masters-thesis-figures/editor-overview.jpg}
 \caption{The interface of the nonlinear story editor with the Proteus 01 story loaded}
-\end{figure}
-
-\begin{figure}
-\includegraphics{/draft-papers/papers/masters-thesis-figures/state-editor-and-browser.jpg}
-\caption{The dialog state editor together with the states browser}
 \end{figure}
 
 \begin{figure}
@@ -859,11 +861,6 @@ The story is displayed on the monitors placed in the scene. The player points th
 A game can activate states in other ways as well: when the player enters a certain space, when a timer runs out, or through a user interface. The system does not depend on the manner of interaction.
 
 This completes the integration of the system into Unreal Engine 5. Other game engines, and software unrelated to games, can be integrated in a similar way.
-
-\begin{figure}
-\includegraphics{/draft-papers/papers/masters-thesis-figures/unreal-scene-1.jpg}
-\caption{The scene of the Proteus 01 implementation in Unreal Engine 5}
-\end{figure}
 
 \begin{figure}
 \includegraphics{/draft-papers/papers/masters-thesis-figures/unreal-scene-2.jpg}
@@ -1179,11 +1176,6 @@ The story is previewed in the “Read in Editor” window, which has two parts: 
 The property editor lists the properties in the way the “pool” view of the states browser lists the states. The button to the left of the filter field adds a property, and the filter field filters the properties by name.
 
 \subsection{A.5 Time Controller}
-
-\begin{figure}
-\includegraphics{/draft-papers/papers/masters-thesis-figures/time-controller.jpg}
-\caption{The time controller}
-\end{figure}
 
 The time controller manages the branches of section 4.8: it moves the branch pointer and manages the branches themselves. Its window has three tabs: Time Control, Active Branch and Branch Browser.
 
