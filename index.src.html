@@ -107,13 +107,14 @@ footer{margin-top:16px;font-size:10px}
 /* Resume moved from the navbar into Featured */
 .hdr-nav>a:first-of-type{border-left:0}
 /* List rows: title, dotted leader, then right-aligned meta in shared columns (year, engine, video, link, code, download) */
-main ol,#opinions ul{display:grid;row-gap:1px;grid-template-columns:[t] minmax(0,1fr) [y] auto [e] fit-content(9ch) [v] auto [x] auto [c] auto [dl] auto}
-main ol>li,#opinions li{display:grid;grid-column:1/-1;grid-template-columns:subgrid;align-items:baseline;margin:0;position:relative}
+main ol,#opinions ul,.lk ul{display:grid;row-gap:1px;grid-template-columns:[t] minmax(0,1fr) [y] auto [e] fit-content(9ch) [v] auto [x] auto [c] auto [dl] auto}
+main ol>li,#opinions li,.lk li{display:grid;grid-column:1/-1;grid-template-columns:subgrid;align-items:baseline;margin:0;position:relative}
 main ol>li:before{content:none}
-main ol>li>:first-child,#opinions li>:first-child{grid-column:t;grid-row:1;justify-self:start;position:relative;padding-right:.5em;background:#fff}
-main ol>li>a:hover,main ol>li>a:focus-visible,#opinions li>a:hover,#opinions li>a:focus-visible{background:#fff!important}
+main ol>li>:first-child,#opinions li>:first-child,.lk li>:first-child{grid-column:t;grid-row:1;justify-self:start;position:relative;padding-right:.5em;background:#fff}
+main ol>li>a:hover,main ol>li>a:focus-visible,#opinions li>a:hover,#opinions li>a:focus-visible,.lk li>a:hover,.lk li>a:focus-visible{background:#fff!important}
 main ol>li>:first-child:before{content:counter(item) ".";position:absolute;left:-28px;top:0;width:25px;color:#000}
-main ol>li:after,#opinions li:after{content:"\a0";grid-column:t/e;grid-row:1;align-self:baseline;background:radial-gradient(circle,#cccccc 0 .8px,#0000 1.1px) right 0 bottom .3em/6px 3px repeat-x}
+main ol>li:after,#opinions li:after,.lk li:after{content:"\a0";grid-column:t/e;grid-row:1;align-self:baseline;background:radial-gradient(circle,#cccccc 0 .8px,#0000 1.1px) right 0 bottom .3em/6px 3px repeat-x}
+.lk{display:grid;grid-template-columns:1fr 1fr;gap:0 24px;align-items:start}@media(max-width:600px){.lk{grid-template-columns:1fr}}
 main li>.meta{grid-column:y;grid-row:1;justify-self:end;position:relative;background:#fff;margin:0;padding-left:.5em;white-space:nowrap}
 main li>.meta+.meta{grid-column:e;padding-left:1em;white-space:normal;text-align:right}
 main li>small:has(>.action-icon),#prototypes li>small:has(>.action-icon){display:contents}
@@ -125,7 +126,7 @@ main .action-icon{grid-row:1;justify-self:end;padding-left:.4em;transform:transl
 .action-icon:has(.icon0){grid-column:dl}
 main li>br{display:none}
 main li>br+small{grid-column:1/-1}
-#opinions li:before{content:"\2022";position:absolute;left:-.9em}
+#opinions li:before,.lk li:before{content:"\2022";position:absolute;left:-.9em}
 @media(min-width:601px){#papers li>:first-child{max-width:75%}}
 @media(max-width:600px){
   #prototypes li>:first-child{grid-column:1/-1}
@@ -270,11 +271,32 @@ main li>br+small{grid-column:1/-1}
 </ul>
 </section>
 
+<div class="lk">
+<section>
 <h2 id="elsewhere">Elsewhere</h2>
-<ul><li><a href="https://open.spotify.com/user/31mf67wrbng5tnj4lpgteudoygze">Spotify</a></li><li><a href="https://www.youtube.com/channel/UCcbyTxWAorYwBVSq70vqBqQ/videos">YouTube</a></li><li><a href="https://github.com/martinpetkovski">GitHub</a></li><li><a href="https://www.linkedin.com/in/martin-petkovski/">LinkedIn</a></li><li><a href="https://twitter.com/misteriozen">X</a></li><li><a href="https://twitter.com/OficialZaev">X (goofy)</a></li><li><a href="https://www.instagram.com/najnajjak/">Instagram</a></li><li><a href="mailto:martin@najjak.com">Email</a></li></ul>
-
+<ul>
+<li><a href="https://open.spotify.com/user/31mf67wrbng5tnj4lpgteudoygze">Spotify</a> <span class="meta">Music</span></li>
+<li><a href="https://www.youtube.com/channel/UCcbyTxWAorYwBVSq70vqBqQ/videos">YouTube</a> <span class="meta">Videos</span></li>
+<li><a href="https://github.com/martinpetkovski">GitHub</a> <span class="meta">Code</span></li>
+<li><a href="https://www.linkedin.com/in/martin-petkovski/">LinkedIn</a> <span class="meta">Work</span></li>
+<li><a href="https://twitter.com/misteriozen">X</a> <span class="meta">@misteriozen</span></li>
+<li><a href="https://twitter.com/OficialZaev">X (goofy)</a> <span class="meta">@OficialZaev</span></li>
+<li><a href="https://www.instagram.com/najnajjak/">Instagram</a> <span class="meta">Photos</span></li>
+<li><a href="mailto:martin@najjak.com">Email</a> <span class="meta">martin@najjak.com</span></li>
+</ul>
+</section>
+<section>
 <h2 id="friends">Friends</h2>
-<ul><li><a href="https://bute-verse.com/">Andre</a></li><li><a href="https://www.artstation.com/exuvac">Stefan</a></li><li><a href="https://scholar.google.com/citations?user=NJxnLvYAAAAJ&hl=en">Boshko</a></li><li><a href="https://store.steampowered.com/search/?developer=Odime%20Games">Filip</a></li><li><a href="https://drangovski.com/">Bojan</a></li><li><a href="https://kinesiofirst.mk/">Hristijan</a></li></ul>
+<ul>
+<li><a href="https://bute-verse.com/">Andre</a> <span class="meta">bute-verse.com</span></li>
+<li><a href="https://www.artstation.com/exuvac">Stefan</a> <span class="meta">ArtStation</span></li>
+<li><a href="https://scholar.google.com/citations?user=NJxnLvYAAAAJ&hl=en">Boshko</a> <span class="meta">Google Scholar</span></li>
+<li><a href="https://store.steampowered.com/search/?developer=Odime%20Games">Filip</a> <span class="meta">Odime Games</span></li>
+<li><a href="https://drangovski.com/">Bojan</a> <span class="meta">drangovski.com</span></li>
+<li><a href="https://kinesiofirst.mk/">Hristijan</a> <span class="meta">Kinesio First</span></li>
+</ul>
+</section>
+</div>
 
 </main>
 
