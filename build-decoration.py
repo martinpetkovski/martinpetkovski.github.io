@@ -1,97 +1,106 @@
 #!/usr/bin/env python3
-"""Rebuild hdr.svg and h2.svg as compact, path-based decorations.
+"""Rebuild hdr.svg, the mosaic that fades the header and the section bars to white.
 
-The originals stored one <rect> per mosaic cell (61 and 52 of them) on a pixel
-grid, which is why they weighed ~4.8 KB and ~4 KB. Here the viewBox is scaled
-so one mosaic cell is one unit, cells sharing a rounded opacity collapse into a
-single <path>, the empty left half is cropped away, and the grid-line overlay
-that used to live in a CSS data: URI is folded into the same file. The homepage
-ends up with two small assets instead of two big ones plus two inline copies.
+The artwork is a grid of flat cells on whole pixels, so that it stays sharp
+wherever it is drawn:
 
-Run this only if the artwork needs regenerating; the SVGs are committed.
-Source of truth for the cell opacities is the previous version of each file.
+* The header is 80px tall and shows the file at its own size: 12 by 5 cells
+  of 16px.
+* The section bars are 24px tall and show it at half size (96px by 40px):
+  cells of 8px, of which three rows are visible.
+* The scanline wash that the stylesheets lay over it repeats every 4px, so a
+  cell always holds a whole number of scanlines.
+
+16, 8 and 4 remain whole numbers of device pixels at 125%, 150%, 175% and
+200% display scaling, which is why the header must not be given a height
+that is not a multiple of 16.
+
+Every cell is one flat tint; the fade to white is part of the tints in CELLS
+and not a gradient laid over the cells, which used to shade a cell unevenly.
+The grid lines keep a width of 1px at every scale. Each is a 2px stroke centred
+on a cell edge, of which a clip path keeps the half that lies inside the cell
+before the edge, so a line is always the last pixel row or column of its cell.
+
+Run this only if the artwork needs regenerating; hdr.svg is committed.
 """
 
-import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-BUCKETS = 6          # opacity steps kept
-FLOOR = 0.10         # cells fainter than this never show, so drop them
+CELL = 16
 
-
-def read_cells(path):
-    source = path.read_text(encoding="utf-8")
-    cells = []
-    for chunk in re.findall(r"<rect ([^/]*)/>", source):
-        attrs = dict(re.findall(r"([\w-]+)='([^']*)'", chunk))
-        if "opacity" not in attrs or "x" not in attrs:
-            continue
-        cells.append((int(attrs["x"]), int(attrs["y"]), float(attrs["opacity"])))
-    return cells
+# White tint of every cell, in percent. One row per line, left to right.
+CELLS = """
+ 0  0  4  6 16 22 40 34 66 16 84 100
+ 0  0  4  6 16 22 40 50 50 50 84  84
+ 0  0  4 12 16 34 40 50 66 34 84  84
+ 0  0  4  6 16 22 28 66 66 66 66  84
+ 0  0  4 12 16 22 28 50 66 50 66 100
+"""
 
 
 def trim(value):
-    text = ("%.3f" % value).rstrip("0").rstrip(".")
+    text = ("%.2f" % value).rstrip("0").rstrip(".")
     return text[1:] if text.startswith("0.") else text
 
 
-def mosaic_paths(cells, origin_x, cell):
+def mosaic_paths(rows):
     grouped = {}
-    for x, y, opacity in cells:
-        if opacity < FLOOR:
-            continue
-        step = round(opacity * BUCKETS) / BUCKETS
-        if step <= 0:
-            continue
-        grouped.setdefault(step, []).append(((x - origin_x) // cell, y // cell))
+    for y, row in enumerate(rows):
+        for x, tint in enumerate(row):
+            if tint:
+                grouped.setdefault(tint, []).append((x, y))
 
     out = []
-    for step in sorted(grouped):
-        moves = "".join("M%d %dh1v1h-1z" % (x, y) for x, y in sorted(grouped[step]))
-        out.append("<path opacity='%s' d='%s'/>" % (trim(step), moves))
+    for tint in sorted(grouped):
+        moves = "".join(
+            "M%d %dh%dv%dh-%dz" % (x * CELL, y * CELL, CELL, CELL, CELL)
+            for x, y in sorted(grouped[tint])
+        )
+        opacity = "" if tint == 100 else " opacity='%s'" % trim(tint / 100)
+        out.append("<path%s d='%s'/>" % (opacity, moves))
     return "".join(out)
 
 
-def grid_path(columns, rows):
-    verticals = "".join("M%d 0V%d" % (x, rows) for x in range(1, columns))
-    horizontals = "".join("M0 %dH%d" % (y, columns) for y in range(1, rows))
-    return verticals + horizontals
+def grid(columns, rows):
+    width, height, half = columns * CELL, rows * CELL, CELL // 2
+    verticals = range(CELL, width, CELL)
+    horizontals = range(CELL, height, CELL)
+    return (
+        "<clipPath id='v'><path d='%s'/></clipPath>"
+        "<clipPath id='h'><path d='%s'/></clipPath>"
+        "<g fill='none' stroke='url(#g)' stroke-width='2'>"
+        "<path clip-path='url(#v)' vector-effect='non-scaling-stroke' d='%s'/>"
+        "<path clip-path='url(#h)' vector-effect='non-scaling-stroke' d='%s'/></g>"
+    ) % (
+        "".join("M%d 0h%dv%dh-%dz" % (x - half, half, height, half) for x in verticals),
+        "".join("M0 %dh%dv%dh-%dz" % (y - half, width, half, width) for y in horizontals),
+        "".join("M%d 0V%d" % (x, height) for x in verticals),
+        "".join("M0 %dH%d" % (y, width) for y in horizontals),
+    )
 
 
-def build(name, width, height, origin_x, cell, fade_start, fade_full):
-    source = ROOT / name
-    cells = read_cells(source)
-    view_width = width - origin_x
-    columns, rows = view_width // cell, height // cell
-
-    def ratio(absolute):
-        return trim(round((absolute - origin_x) / view_width, 3))
+def build(name):
+    rows = [[int(value) for value in line.split()] for line in CELLS.strip().splitlines()]
+    columns = len(rows[0])
+    assert all(len(row) == columns for row in rows)
+    width, height = columns * CELL, len(rows) * CELL
 
     svg = (
         "<svg xmlns='http://www.w3.org/2000/svg' width='%d' height='%d' "
         "viewBox='0 0 %d %d' shape-rendering='crispEdges'>"
-        "<defs><linearGradient id='f' x1='0' x2='1'>"
-        "<stop offset='0' stop-color='#fff' stop-opacity='0'/>"
-        "<stop offset='%s' stop-color='#fff' stop-opacity='0'/>"
-        "<stop offset='%s' stop-color='#fff'/></linearGradient>"
-        "<linearGradient id='g' x1='0' x2='1'>"
-        "<stop offset='0' stop-color='#fff' stop-opacity='0'/>"
+        "<linearGradient id='g' gradientUnits='userSpaceOnUse' x2='%d'>"
+        "<stop stop-color='#fff' stop-opacity='0'/>"
         "<stop offset='1' stop-color='#fff'/></linearGradient>"
-        "<mask id='m'><rect width='%d' height='%d' fill='url(#f)'/></mask></defs>"
-        "<g fill='#fff' mask='url(#m)'>%s</g>"
-        "<path fill='none' stroke='url(#g)' vector-effect='non-scaling-stroke' "
-        "d='%s'/></svg>"
-    ) % (view_width, height, columns, rows,
-         ratio(fade_start), ratio(fade_full), columns, rows,
-         mosaic_paths(cells, origin_x, cell),
-         grid_path(columns, rows))
+        "<g fill='#fff'>%s</g>%s</svg>"
+    ) % (width, height, width, height, width,
+         mosaic_paths(rows), grid(columns, len(rows)))
 
-    before = source.stat().st_size
-    source.write_text(svg, encoding="utf-8")
+    target = ROOT / name
+    before = target.stat().st_size if target.exists() else 0
+    target.write_text(svg, encoding="utf-8")
     print("%s %d -> %d bytes" % (name, before, len(svg.encode("utf-8"))))
 
 
 if __name__ == "__main__":
-    build("hdr.svg", 320, 80, 128, 16, 0.48 * 320, 0.78 * 320)
-    build("h2.svg", 224, 24, 88, 8, 0.46 * 224, 0.78 * 224)
+    build("hdr.svg")

@@ -5,20 +5,20 @@
 
 .hdr {
     background-image:
-        repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0, 0, 0, .03) 2px, rgba(0, 0, 0, .03) 4px),
+        repeating-linear-gradient(180deg, transparent, transparent 3px, rgba(0, 0, 0, .06) 3px, rgba(0, 0, 0, .06) 4px),
         url("hdr.svg");
     background-repeat: repeat, no-repeat;
     background-position: left top, right top;
-    background-size: auto, auto 100%;
+    background-size: auto, 192px 80px;
 }
 
-/* the header artwork again, drawn at half scale so the 24px bar shows
-   the same cell size the 80px header does */
+/* the header artwork again, drawn at half scale: 8px cells, of which the
+   24px bar shows three rows from the top */
 h2 {
     background-image:
-        repeating-linear-gradient(-45deg, transparent, transparent 1px, rgba(255, 255, 255, .03) 1px, rgba(255, 255, 255, .03) 2px),
+        repeating-linear-gradient(180deg, transparent, transparent 3px, rgba(0, 0, 0, .04) 3px, rgba(0, 0, 0, .04) 4px),
         url("hdr.svg");
     background-repeat: repeat, no-repeat;
-    background-position: left top, calc(100% + 8px) center;
+    background-position: left top, calc(100% + 8px) top;
     background-size: auto, 96px 40px;
 }

@@ -1,5 +1,5 @@
 .leet-status {
-    color: #64748b;
+    color: #666666;
     font-size: 11px;
     margin: 8px 0 16px;
 }
@@ -29,7 +29,7 @@
 }
 
 .solution-search {
-    border: 1px solid #cbd5e1;
+    border: 1px solid #cccccc;
     font-family: Verdana, Tahoma, Arial, sans-serif;
     font-size: 12px;
     padding: 5px 6px;
@@ -37,7 +37,7 @@
 }
 
 .solution-table-wrap {
-    border: 1px solid #cbd5e1;
+    border: 1px solid #cccccc;
     margin: 8px 0 14px;
     max-width: 100%;
     overflow-x: auto;
@@ -56,14 +56,14 @@
 
 .solution-table th,
 .solution-table td {
-    border-bottom: 1px solid #cbd5e1;
+    border-bottom: 1px solid #cccccc;
     padding: 5px 6px;
     text-align: left;
     vertical-align: top;
 }
 
 .solution-table th {
-    background: #eef4ff;
+    background: #ccccff;
     color: #333;
     font-family: Tahoma, Verdana, sans-serif;
     font-size: 10px;
@@ -76,23 +76,23 @@
 }
 
 .solution-row:focus {
-    outline: 2px solid #4a7fc4;
+    outline: 2px solid #3366cc;
     outline-offset: -2px;
 }
 
 .solution-row:hover,
 .solution-row:hover {
-    background: #f8fbff;
+    background: #ffffff;
 }
 
 .solution-row.is-active {
-    background: #1a3f77;
+    background: #003366;
     color: #fff;
-    box-shadow: inset 0 0 0 2px #0b1020;
+    box-shadow: inset 0 0 0 2px #000000;
 }
 
 .solution-row.is-active td {
-    border-bottom-color: #1a3f77;
+    border-bottom-color: #003366;
 }
 
 .solution-row.is-active .difficulty,
@@ -105,7 +105,7 @@
 }
 
 .solution-passing-cell {
-    color: #047857;
+    color: #006633;
     font-family: Tahoma, Verdana, sans-serif;
     font-size: 10px;
     font-weight: bold;
@@ -126,7 +126,7 @@
 
 .solution-detail-panel {
     background: #fff;
-    border: 1px solid #4a7fc4;
+    border: 1px solid #3366cc;
     border-top-width: 6px;
     padding: 10px;
 }
@@ -141,7 +141,7 @@
 }
 
 .solution-debugger-view {
-    border-top-color: #0b1020;
+    border-top-color: #000000;
     display: flex;
     flex-direction: column;
     min-height: 0;
@@ -157,8 +157,8 @@
 
 .solution-debugger-header {
     align-items: center;
-    background: #eef4ff;
-    border: 1px solid #cbd5e1;
+    background: #ccccff;
+    border: 1px solid #cccccc;
     display: grid;
     gap: 8px 12px;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -168,8 +168,8 @@
 
 .solution-debugger-back {
     background: #fff;
-    border: 1px solid #4a7fc4;
-    color: #1a3f77;
+    border: 1px solid #3366cc;
+    color: #003366;
     cursor: pointer;
     font-family: Tahoma, Verdana, sans-serif;
     font-size: 10px;
@@ -180,17 +180,17 @@
 }
 
 .solution-debugger-back:hover {
-    background: #dbeafe;
+    background: #ccccff;
 }
 
 .solution-debugger-heading h3 {
-    color: #1a3f77;
+    color: #003366;
     font-size: 14px;
     margin: 0;
 }
 
 .solution-debugger-case {
-    color: #475569;
+    color: #666666;
     font-family: Consolas, "Courier New", monospace;
     font-size: 10px;
     margin: 2px 0 0;
@@ -207,11 +207,11 @@
 }
 
 .solution-debugger-result.is-pass {
-    background: #047857;
+    background: #006633;
 }
 
 .solution-debugger-result.is-fail {
-    background: #b91c1c;
+    background: #cc3333;
 }
 
 .solution-debugger-view .code-panel {
@@ -223,7 +223,7 @@
 }
 
 .solution-meta {
-    color: #64748b;
+    color: #666666;
     font-size: 10px;
     margin: 4px 0 10px;
 }
@@ -235,21 +235,21 @@
 }
 
 .difficulty {
-    color: #0b1020;
+    color: #000000;
     font-weight: bold;
     text-transform: uppercase;
 }
 
 .difficulty-easy {
-    color: #047857;
+    color: #006633;
 }
 
 .difficulty-medium {
-    color: #b45309;
+    color: #cc6600;
 }
 
 .difficulty-hard {
-    color: #b91c1c;
+    color: #cc3333;
 }
 
 .solution-section {
@@ -278,13 +278,13 @@
 }
 
 .complexity-item {
-    background: #eef4ff;
-    border: 1px solid #cbd5e1;
+    background: #ccccff;
+    border: 1px solid #cccccc;
     padding: 5px 6px;
 }
 
 .complexity-label {
-    color: #64748b;
+    color: #666666;
     display: block;
     font-size: 9px;
     letter-spacing: .6px;
@@ -292,15 +292,15 @@
 }
 
 .complexity-value {
-    color: #0b1020;
+    color: #000000;
     font-family: Consolas, "Courier New", monospace;
     font-size: 12px;
 }
 
 .solution-warning {
-    background: #fff7ed;
-    border: 1px solid #fed7aa;
-    color: #9a3412;
+    background: #ffffcc;
+    border: 1px solid #ffcc99;
+    color: #993300;
     font-size: 11px;
     margin: 8px 0;
     padding: 6px;
@@ -315,8 +315,8 @@
 }
 
 .solution-code {
-    background: #1e1e1e;
-    border: 1px solid #0b1020;
+    background: #333333;
+    border: 1px solid #000000;
     margin: 6px 0 0;
     max-width: 100%;
     overflow-x: auto;
@@ -332,8 +332,8 @@
 }
 
 .test-results-panel {
-    background: #f8fafc;
-    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    border: 1px solid #cccccc;
     margin-top: 10px;
     padding: 8px;
 }
@@ -357,7 +357,7 @@
 }
 
 .test-results-debug-hint {
-    color: #1a3f77;
+    color: #003366;
     font-family: Tahoma, Verdana, sans-serif;
     font-size: 10px;
     margin: 0 0 6px;
@@ -373,11 +373,11 @@
 }
 
 .test-summary.is-pass {
-    background: #047857;
+    background: #006633;
 }
 
 .test-summary.is-fail {
-    background: #b91c1c;
+    background: #cc3333;
 }
 
 .test-results-list {
@@ -398,13 +398,13 @@
 }
 
 .test-result.is-pass {
-    background: #ecfdf5;
-    color: #065f46;
+    background: #ccffcc;
+    color: #006633;
 }
 
 .test-result.is-fail {
-    background: #fef2f2;
-    color: #991b1b;
+    background: #ffcccc;
+    color: #990000;
 }
 
 .test-result.is-selectable {
@@ -412,18 +412,18 @@
 }
 
 .test-result.is-selectable:hover {
-    box-shadow: inset 0 0 0 1px #4a7fc4;
+    box-shadow: inset 0 0 0 1px #3366cc;
 }
 
 .test-result.is-selectable:focus {
-    outline: 2px solid #4a7fc4;
+    outline: 2px solid #3366cc;
     outline-offset: 1px;
 }
 
 .test-result.is-selected {
-    background: #dbeafe;
-    box-shadow: inset 4px 0 0 #1d4ed8;
-    color: #1e3a5f;
+    background: #ccccff;
+    box-shadow: inset 4px 0 0 #3366cc;
+    color: #003366;
 }
 
 .test-case-label {
@@ -451,8 +451,8 @@
 
 .code-debug-toolbar {
     align-items: center;
-    background: #eef4ff;
-    border: 1px solid #0b1020;
+    background: #ccccff;
+    border: 1px solid #000000;
     border-bottom: 0;
     display: flex;
     flex-wrap: wrap;
@@ -476,11 +476,11 @@
 }
 
 .code-debug-case {
-    color: #1a3f77;
+    color: #003366;
 }
 
 .code-debug-status {
-    color: #475569;
+    color: #666666;
     text-transform: uppercase;
 }
 
@@ -492,8 +492,8 @@
 
 .code-debug-controls button {
     background: #fff;
-    border: 1px solid #4a7fc4;
-    color: #1a3f77;
+    border: 1px solid #3366cc;
+    color: #003366;
     cursor: pointer;
     font-family: Tahoma, Verdana, sans-serif;
     font-size: 10px;
@@ -502,7 +502,7 @@
 }
 
 .code-debug-controls button:hover:not(:disabled) {
-    background: #dbeafe;
+    background: #ccccff;
 }
 
 .code-debug-controls button:disabled {
@@ -511,8 +511,8 @@
 }
 
 .code-debug-runtime {
-    background: #f8fafc;
-    border: 1px solid #0b1020;
+    background: #ffffff;
+    border: 1px solid #000000;
     border-bottom: 0;
     display: grid;
     gap: 1px;
@@ -531,11 +531,11 @@
 }
 
 .code-debug-runtime-section + .code-debug-runtime-section {
-    border-left: 1px solid #cbd5e1;
+    border-left: 1px solid #cccccc;
 }
 
 .code-debug-runtime-section h4 {
-    color: #1a3f77;
+    color: #003366;
     font-family: Tahoma, Verdana, sans-serif;
     font-size: 10px;
     margin: 0 0 5px;
@@ -558,18 +558,18 @@
 }
 
 .code-debug-runtime-row dt {
-    color: #64748b;
+    color: #666666;
     font-weight: bold;
 }
 
 .code-debug-runtime-row dd {
-    color: #0f172a;
+    color: #000000;
     margin: 0;
     overflow-wrap: anywhere;
 }
 
 .code-debug-runtime-empty {
-    color: #64748b;
+    color: #666666;
     font-family: Consolas, "Courier New", monospace;
     font-size: 10px;
     margin: 0;
@@ -583,7 +583,7 @@
 }
 
 .solution-code code.solution-code-debug {
-    color: #d4d4d4;
+    color: #cccccc;
     display: block;
     padding: 10px 0;
 }
@@ -595,7 +595,7 @@
 }
 
 .solution-code-line-number {
-    color: #64748b;
+    color: #666666;
     padding: 0 8px 0 4px;
     text-align: right;
     user-select: none;
@@ -606,17 +606,17 @@
 }
 
 .solution-code-line.is-active {
-    background: #3b2f12;
-    box-shadow: inset 4px 0 0 #f59e0b;
+    background: #333300;
+    box-shadow: inset 4px 0 0 #ff9900;
 }
 
 .solution-code-line.is-active .solution-code-line-number {
-    color: #fbbf24;
+    color: #ffcc33;
 }
 
 .code-debug-all-steps {
     background: #fff;
-    border: 1px solid #0b1020;
+    border: 1px solid #000000;
     border-bottom: 0;
     flex: 0 1 34%;
     max-height: 340px;
@@ -638,8 +638,8 @@
     align-items: baseline;
     background: #fff;
     border: 0;
-    border-bottom: 1px solid #cbd5e1;
-    color: #0f172a;
+    border-bottom: 1px solid #cccccc;
+    color: #000000;
     cursor: pointer;
     display: grid;
     font-family: Consolas, "Courier New", monospace;
@@ -652,40 +652,40 @@
 }
 
 .code-debug-step:hover {
-    background: #eef4ff;
+    background: #ccccff;
 }
 
 .code-debug-step:focus {
-    outline: 2px solid #4a7fc4;
+    outline: 2px solid #3366cc;
     outline-offset: -2px;
 }
 
 .code-debug-step.is-current {
-    background: #fef3c7;
-    box-shadow: inset 4px 0 0 #f59e0b;
+    background: #ffffcc;
+    box-shadow: inset 4px 0 0 #ff9900;
 }
 
 .code-debug-step-number,
 .code-debug-step-line {
-    color: #475569;
+    color: #666666;
     font-family: Tahoma, Verdana, sans-serif;
     font-weight: bold;
 }
 
 .code-debug-step-metrics {
-    color: #0369a1;
+    color: #006699;
     font-weight: bold;
     overflow-wrap: anywhere;
     text-align: right;
 }
 
 .code-debug-step-values {
-    color: #92400e;
+    color: #993300;
     overflow-wrap: anywhere;
 }
 
 .test-results-empty {
-    color: #64748b;
+    color: #666666;
     margin: 0;
 }
 
@@ -746,7 +746,7 @@
 
     .code-debug-runtime-section + .code-debug-runtime-section {
         border-left: 0;
-        border-top: 1px solid #cbd5e1;
+        border-top: 1px solid #cccccc;
     }
 
     .code-debug-step {

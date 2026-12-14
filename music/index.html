@@ -13,49 +13,50 @@
 *{box-sizing:border-box}
 body{margin:0;background:#fff;color:#000;font:15px/1.25 Najjak,Consolas,"Courier New",monospace}
 .page{max-width:640px;margin:auto}
-.hdr-main{display:flex;align-items:center;gap:10px;height:76px;background:#4a7fc4 var(--scan) repeat}
-.hdr-main{--scan:repeating-linear-gradient(0deg,#0000,#0000 2px,#0000000d 2px,#0000000d 4px);background-image:var(--scan),url("/hdr.svg");background-position:left top,right top;background-repeat:repeat,no-repeat;background-size:auto,auto 100%}
-.hdr-logo{width:76px;height:76px;object-fit:contain;-webkit-mask-image:linear-gradient(90deg,#000 50%,#0000);mask-image:linear-gradient(90deg,#000 50%,#0000);opacity:.9}
+.hdr-main{display:flex;align-items:center;gap:10px;height:80px;background:#3366cc var(--scan) repeat}
+.hdr-main{--scan:repeating-linear-gradient(180deg,#0000,#0000 3px,#0000000f 3px,#0000000f 4px)}
+@media(min-width:601px){.hdr-main{background-image:var(--scan),url("/hdr.svg");background-position:left top,right top;background-repeat:repeat,no-repeat;background-size:auto,192px 80px}}
+.hdr-logo{width:80px;height:80px;object-fit:contain;-webkit-mask-image:linear-gradient(90deg,#000 50%,#0000);mask-image:linear-gradient(90deg,#000 50%,#0000);opacity:.9}
 .hdr-text{min-width:0;padding:5px 10px}
 .hdr-text strong{display:block;color:#fff;font:900 48px/1 Impact,Haettenschweiler,"Arial Black",sans-serif;letter-spacing:1.5px}
-.hdr-text small{display:block;overflow:hidden;color:#eee;font-size:11px;white-space:nowrap}
-.back,.back:visited{display:flex;align-items:center;justify-content:center;height:20px;background:#1a3f77;color:#fff;font-size:10px;text-decoration:none}
+.hdr-text small{display:block;overflow:hidden;color:#fff;font-size:11px;white-space:nowrap}
+.back,.back:visited{display:flex;align-items:center;justify-content:center;height:20px;background:#003366;color:#fff;font-size:10px;text-decoration:none}
 .back:hover,.back:focus-visible{text-decoration:underline}
 
 /* player */
 #player{position:sticky;top:0;z-index:5;background:#fff;padding:6px 0;font-size:13px;line-height:1.4}
-#now-title{overflow:hidden;white-space:nowrap;color:#cb092c}
+#now-title{overflow:hidden;white-space:nowrap;color:#cc0033}
 #now-title .mq{display:inline-flex;white-space:nowrap}
 #now-title.scroll .mq{animation:marquee 12s linear infinite}
 #now-title.scroll:hover .mq{animation-play-state:paused}
 #now-title.scroll span{padding-right:3em}
 @keyframes marquee{to{transform:translateX(-50%)}}
 @media(prefers-reduced-motion:reduce){#now-title.scroll .mq{animation:none}}
-#bar{position:relative;display:block;height:10px;margin:4px 0 5px;background:#edf5ff;border:1px solid #1a3f77;cursor:pointer}
-#bar:focus-visible{outline:1px dotted #555;outline-offset:2px}
-#fill{display:block;height:100%;width:0;background:#1a3f77}
+#bar{position:relative;display:block;height:10px;margin:4px 0 5px;background:#ccccff;border:1px solid #003366;cursor:pointer}
+#bar:focus-visible{outline:1px dotted #666;outline-offset:2px}
+#fill{display:block;height:100%;width:0;background:#003366}
 #row{display:flex;align-items:center;gap:10px}
-#time{margin-left:auto;color:#555}
-#controls button{padding:0 3px;border:0;background:none;color:#1a3f77;font-size:13px;cursor:pointer}
-#controls button:hover,#controls button:focus-visible{color:#4a7fc4}
-#controls button[aria-pressed="true"]{color:#cb092c}
+#time{margin-left:auto;color:#666}
+#controls button{padding:0 3px;border:0;background:none;color:#003366;font-size:13px;cursor:pointer}
+#controls button:hover,#controls button:focus-visible{color:#3366cc}
+#controls button[aria-pressed="true"]{color:#cc0033}
 #controls .sep{display:inline-block;width:8px}
 
 main{padding:0 0 6px}
-#status{color:#cb092c;font-size:12px;padding:6px 0 0}
+#status{color:#cc0033;font-size:12px;padding:6px 0 0}
 #status:empty{display:none}
-#status a{color:#00e}
+#status a{color:#00f}
 
 #tracks{margin:0;padding:0;width:100%;list-style:none;counter-reset:n}
 #tracks li{counter-increment:n}
 
 .track::before{content:counter(n) ".";flex:0 0 auto;min-width:1.8em;color:#999;font-size:11px}
-.track{display:flex;align-items:baseline;gap:6px;width:100%;padding:3px 0;color:#00e;text-decoration:none}
+.track{display:flex;align-items:baseline;gap:6px;width:100%;padding:3px 0;color:#00f;text-decoration:none}
 
 .track .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-decoration:underline}
-.track:hover,.track:focus-visible{background:#edf5ff;color:#1478eb}
-.track[aria-current="true"]{color:#cb092c}
-.track .year{flex:0 0 auto;color:#555;font-size:11px}
+.track:hover,.track:focus-visible{background:#ccccff;color:#0066ff}
+.track[aria-current="true"]{color:#cc0033}
+.track .year{flex:0 0 auto;color:#666;font-size:11px}
 .track .len{flex:0 0 auto;min-width:3.2em;color:#999;font-size:11px;text-align:right}
 footer{padding:5px;margin-top:14px;font-size:10px}
 @media(max-width:600px){body{font-size:16px}.hdr-text{padding:6px}.hdr-text strong{font-size:28px}.hdr-text small{font-size:10px}main,footer{padding-left:12px;padding-right:12px}}
@@ -64,7 +65,7 @@ footer{padding:5px;margin-top:14px;font-size:10px}
 </head>
 <body>
 <div class="page">
-<header><div class="hdr-main"><img class="hdr-logo" src="/header.webp" width="76" height="76" alt=""><div class="hdr-text"><strong>NAJJAK.COM</strong><small>Music demos, recordings and unfinished ideas.</small></div></div><a class="back" href="/#vault">BACK TO THE VAULT</a></header>
+<header><div class="hdr-main"><img class="hdr-logo" src="/header.webp" width="80" height="80" alt=""><div class="hdr-text"><strong>NAJJAK.COM</strong><small>Music demos, recordings and unfinished ideas.</small></div></div><a class="back" href="/#vault">BACK TO THE VAULT</a></header>
 
 <div id="player">
 <div id="now-title"><span class="mq"><span>-- nothing playing --</span></span></div>

@@ -27,7 +27,7 @@
 }
 
 .draft-status {
-    color: #64748b;
+    color: #666666;
     font-size: 11px;
     margin: 10px 0;
 }
@@ -37,12 +37,12 @@
 }
 
 .draft-status.is-error {
-    color: #b91c1c;
+    color: #cc3333;
     font-weight: bold;
 }
 
 .draft-list {
-    border: 1px solid #cbd5e1;
+    border: 1px solid #cccccc;
     display: grid;
     gap: 0;
 }
@@ -50,7 +50,7 @@
 .draft-summary {
     align-items: center;
     background: #fff;
-    border-bottom: 1px solid #cbd5e1;
+    border-bottom: 1px solid #cccccc;
     cursor: pointer;
     display: grid;
     gap: 8px;
@@ -62,19 +62,19 @@
 
 .draft-summary:hover,
 .draft-summary:focus-visible {
-    background: #f8fbff;
+    background: #ffffff;
     outline: none;
 }
 
-.draft-summary:focus-visible { box-shadow: inset 0 0 0 2px #4a7fc4; }
+.draft-summary:focus-visible { box-shadow: inset 0 0 0 2px #3366cc; }
 
 .draft-summary.is-active {
-    background: #1a3f77;
+    background: #003366;
     color: #fff;
-    box-shadow: inset 0 0 0 2px #0b1020;
+    box-shadow: inset 0 0 0 2px #000000;
 }
 
-.draft-summary.is-active .draft-card-meta { color: #dbeafe; }
+.draft-summary.is-active .draft-card-meta { color: #ccccff; }
 .draft-summary.is-active h3 { color: #fff; }
 
 .draft-summary h3 { font-size: 11px; margin: 0; text-transform: none; }
@@ -86,7 +86,7 @@
 
 .draft-card {
     background: #fff;
-    border: 1px solid #4a7fc4;
+    border: 1px solid #3366cc;
     padding: 10px 12px;
 }
 
@@ -97,7 +97,7 @@
 }
 
 .draft-card-meta {
-    color: #64748b;
+    color: #666666;
     font-size: 10px;
     margin: 0 0 7px;
     text-transform: uppercase;
@@ -413,7 +413,7 @@
 }
 
 .draft-search {
-    border: 1px solid #cbd5e1;
+    border: 1px solid #cccccc;
     font-family: Verdana, Tahoma, Arial, sans-serif;
     font-size: 12px;
     padding: 5px 6px;
