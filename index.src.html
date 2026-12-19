@@ -133,6 +133,40 @@ main li>br+small{grid-column:1/-1}
   #prototypes li>.meta,#prototypes .action-icon,#prototypes li:after{grid-row:2}
 }
 </style>
+<style>
+/* Mobile layout */
+@media(max-width:600px){
+body{font-size:15px;line-height:1.35}
+main{padding:0 14px}
+footer{margin-top:24px;padding:12px 14px 16px;border-top:1px solid #1a3f7726;color:#666;font-size:11px;line-height:1.6}
+h2{margin:26px 0 8px;font-size:21px}
+#highlights{margin:16px 0 4px;padding:8px 12px 10px}
+#highlights h2{margin:0 0 8px}
+#highlights li{display:block;margin:0 0 9px}
+#highlights li:last-child{margin-bottom:0}
+#highlights li:after{content:none}
+#highlights li>a{padding:0}
+#highlights li>.note{display:block;padding:0;text-align:left;white-space:normal;overflow:visible;font-size:13px;line-height:1.3}
+main ol>li{padding-left:30px}
+main ol>li>:first-child:before{left:-30px;width:28px;color:#888}
+main ol,#opinions ul,.lk ul{display:block}
+main ol>li,#opinions li,.lk li{display:flex;align-items:baseline;align-items:last baseline;margin:0 0 8px}
+main ol>li>:first-child,#opinions li>:first-child,.lk li>:first-child{flex:0 1 auto;min-width:0;padding-right:.4em}
+main ol>li:after,#opinions li:after,.lk li:after{flex:1 1 1.5em;min-width:1.5em;order:1;align-self:stretch;background-position:right 0 bottom .4em}
+#opinions li:before,.lk li:before{top:0}
+main li>.meta{flex:none;order:2;padding-left:.4em}
+main li>.meta{font-size:13px}
+#prototypes ol{display:block}
+#prototypes ol>li{display:flex;flex-wrap:wrap;align-items:center;column-gap:8px;margin:0 0 12px}
+#prototypes li>:first-child{flex:0 0 100%;padding:0;background:none}
+#prototypes li:after{content:none}
+#prototypes li>.meta,#prototypes li>.meta+.meta{order:0;padding:0;margin:0;text-align:left;white-space:nowrap}
+#prototypes li>.meta+.meta:before{content:"\b7\a0";color:#aaa}
+#prototypes li>small:has(>.action-icon){display:flex;gap:16px;margin-left:auto!important}
+#prototypes .action-icon{padding:0;margin:0;transform:none}
+#prototypes .action-icon span{width:17px;height:17px}
+}
+</style>
 </head>
 <body>
 <div class="page">
