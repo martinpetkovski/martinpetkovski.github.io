@@ -37,6 +37,7 @@ marked.setOptions({
         ${marked(text)}
     `;
 
+    markSectionNumbering(content);
     buildContentsTable();
 
     // Hero Opinions Logic
@@ -65,6 +66,18 @@ marked.setOptions({
         }
     }
 })();
+
+// Number sections (1, 1.1, ...) on pages that read like a single document:
+// at most one title, at least two sections, and no hand-numbered headings.
+function markSectionNumbering(content) {
+    const titles = content.querySelectorAll('h1').length;
+    const sections = content.querySelectorAll('h2').length;
+    const handNumbered = Array.from(content.querySelectorAll('h2, h3'))
+        .some(h => /^\s*\d/.test(h.textContent || ''));
+
+    content.classList.toggle('has-title', titles === 1);
+    content.classList.toggle('numbered', titles <= 1 && sections >= 2 && !handNumbered);
+}
 
 function buildContentsTable() {
     const content = document.querySelector('.content');

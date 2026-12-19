@@ -1,0 +1,94 @@
+# Unreal Engine C++ Code Standard for AI Agents: formatting rules.
+# https://www.najjak.com/n/?code-standard-cpp-agents
+# Format only the lines you add or change, never whole files.
+---
+Language: Cpp
+Standard: Latest
+BasedOnStyle: LLVM
+
+# Tabs, 4 columns wide; continuation lines one tab deeper
+UseTab: ForContinuationAndIndentation
+IndentWidth: 4
+TabWidth: 4
+ContinuationIndentWidth: 4
+ConstructorInitializerIndentWidth: 4
+AlignAfterOpenBracket: DontAlign
+AlignOperands: DontAlign
+AlignTrailingComments: false
+AlignEscapedNewlines: DontAlign
+
+# At most 120 columns
+ColumnLimit: 120
+
+# Braces on their own line, always used
+BreakBeforeBraces: Allman
+InsertBraces: true
+AllowShortBlocksOnASingleLine: Never
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+AllowShortCaseLabelsOnASingleLine: false
+AllowShortEnumsOnASingleLine: false
+AllowShortLambdasOnASingleLine: None
+# One-line getters and setters inside a class stay on one line
+AllowShortFunctionsOnASingleLine: InlineOnly
+
+# Access specifiers at the class braces, one empty line before each section
+AccessModifierOffset: -4
+EmptyLineBeforeAccessModifier: Always
+EmptyLineAfterAccessModifier: Never
+
+# Spaces
+SpaceBeforeParens: ControlStatements
+SpacesInParentheses: false
+SpacesInSquareBrackets: false
+SpacesInAngles: Never
+SpaceAfterCStyleCast: false
+SpaceAfterTemplateKeyword: true
+SpaceBeforeAssignmentOperators: true
+SpaceBeforeCpp11BracedList: false
+Cpp11BracedListStyle: true
+
+# * and & attach to the type
+DerivePointerAlignment: false
+PointerAlignment: Left
+ReferenceAlignment: Pointer
+
+# Line breaking
+AlwaysBreakTemplateDeclarations: Yes
+BreakConstructorInitializers: BeforeColon
+PackConstructorInitializers: Never
+BreakStringLiterals: false
+BinPackArguments: true
+BinPackParameters: true
+
+# Preprocessor lines start in the first column
+IndentPPDirectives: None
+
+# Empty lines
+KeepEmptyLinesAtTheStartOfBlocks: false
+MaxEmptyLinesToKeep: 1
+InsertNewlineAtEOF: true
+
+# Includes: keep the groups, sort alphabetically inside each group
+IncludeBlocks: Preserve
+SortIncludes: CaseSensitive
+
+# Comments are written by hand
+ReflowComments: false
+FixNamespaceComments: false
+
+# Unreal Engine macros stay on their own lines
+StatementMacros:
+  - GENERATED_BODY
+  - GENERATED_UCLASS_BODY
+  - GENERATED_USTRUCT_BODY
+  - GENERATED_UINTERFACE_BODY
+  - GENERATED_IINTERFACE_BODY
+  - UCLASS
+  - USTRUCT
+  - UENUM
+  - UINTERFACE
+  - UPROPERTY
+  - UFUNCTION
+  - UDELEGATE
+...
