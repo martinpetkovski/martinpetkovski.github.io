@@ -11,17 +11,20 @@ marked.setOptions({
 
 (async function() {
 
-    // Parse query parameters
-    // Handle the old style ?page format
-    let query = location.search.substring(1);
-    // Remove any potential lang params just in case they linger in URLs
-    query = query.replace(/&?lang=(en|mk)/, '').replace(/&$/, '');
-    let page = query || 'index';
+    // The page is the one bare word in the address: ?sloboden-pecat. Links
+    // shared elsewhere pick up parameters of their own, such as Facebook's
+    // fbclid or utm_source, and older links may carry lang; any key=value
+    // part is ignored.
+    const words = location.search.substring(1).split('&')
+        .filter(part => part && !part.includes('='));
+    let page = words.length > 0 ? safeDecode(words[0]) : 'index';
 
     // Pages that were renamed keep their old address working.
     const renamed = {'sloboden-pecat-sporot-za-imeto': 'sloboden-pecat'};
-    if (renamed[page]) {
-        page = renamed[page];
+    if (renamed[page]) page = renamed[page];
+
+    // Show the page's own address, so a link copied from it is clean.
+    if (page !== 'index' && location.search !== `?${page}`) {
         history.replaceState(null, '', `?${page}${location.hash}`);
     }
 
