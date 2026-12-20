@@ -27,12 +27,23 @@ h2{margin:32px 0 10px;font-size:22px;font-weight:600}
 h3{margin:22px 0 6px;font-size:18px;font-weight:600}
 h4,h5,h6{margin:18px 0 4px;font-size:17px;font-weight:600}
 
-/* Section numbering (added by dev.js when a page suits it) */
-.numbered{counter-reset:fig sec}
-.numbered h2{counter-increment:sec;counter-reset:sub;padding-left:1.8em;text-indent:-1.8em}
-.numbered h2::before{content:counter(sec);display:inline-block;min-width:1.8em;text-indent:0}
-.numbered h3{counter-increment:sub;padding-left:2.6em;text-indent:-2.6em}
-.numbered h3::before{content:counter(sec) "." counter(sub);display:inline-block;min-width:2.6em;text-indent:0}
+/* Report header (utils/dev.js): the title, the line that sums the report up and
+   the date, on the same left edge as the text and set apart from it */
+.content .article-head{margin:40px 0 22px;text-align:left}
+.content .article-head h1{margin:0;font-size:34px;line-height:1.18;text-align:left;text-wrap:pretty}
+.content .article-head h1::after{content:none}
+.content .article-head .deck{margin:16px 0 0;color:#333333;font-size:19px;line-height:1.5;text-align:left;text-indent:0;text-wrap:pretty;-webkit-hyphens:none;hyphens:none}
+.content .article-head .deck strong{font-weight:400}
+.content .article-head .article-date{margin:18px 0 0;color:var(--muted);font:13px/1.4 var(--mono);letter-spacing:.02em;text-indent:0}
+.content .article-head+.toc{margin-top:0}
+
+/* Section numbering (added by dev.js when a page suits it). Section and
+   subsection numbers share one column, so all heading texts start on one line. */
+.numbered{counter-reset:fig sec;--num-w:2.6rem}
+.numbered h2{counter-increment:sec;counter-reset:sub;padding-left:var(--num-w);text-indent:calc(-1 * var(--num-w))}
+.numbered h2::before{content:counter(sec);display:inline-block;width:var(--num-w);text-indent:0}
+.numbered h3{counter-increment:sub;padding-left:var(--num-w);text-indent:calc(-1 * var(--num-w))}
+.numbered h3::before{content:counter(sec) "." counter(sub);display:inline-block;width:var(--num-w);text-indent:0}
 
 /* Links */
 a,a:visited{color:var(--link);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px}
@@ -106,7 +117,7 @@ img+em::before{content:"Figure " counter(fig) ". ";color:var(--ink);font-weight:
 .table-wrap.wide{--full:calc(var(--page-w,100vw) - 48px);width:var(--full);margin-left:calc((100% - var(--full)) / 2);overflow-x:auto}
 table{margin:1em auto;border-collapse:collapse;border-top:2px solid var(--ink);border-bottom:2px solid var(--ink);font-size:.94em}
 th{border-bottom:1px solid var(--ink);font-weight:700;text-align:left}
-th,td{padding:4px 12px;text-align:left;vertical-align:top;-webkit-hyphens:manual;hyphens:manual}
+th,td{padding:4px 12px;text-align:left;vertical-align:top;-webkit-hyphens:none;hyphens:none}
 
 /* Tooltip for ideology articles and citations (utils/dev.js) */
 .n-tip{position:fixed;z-index:10;max-width:min(380px,calc(100vw - 16px));padding:10px 12px;border:1px solid var(--ink);background:#ffffff;box-shadow:0 4px 14px rgba(0,0,0,.12);color:var(--ink);font:14px/1.5 var(--serif);text-align:left;-webkit-hyphens:manual;hyphens:manual}
@@ -142,14 +153,27 @@ hr{width:40%;height:1px;margin:2em auto;border:0;background:var(--rule)}
 
 @media(max-width:600px){
 .topbar{padding:10px 14px 0}
-.content{padding:0 14px 20px;text-align:left}
+/* Justified like the desktop. A phone line holds few words, so spaces start a little
+   tighter and the text is set line by line ("pretty" stretched more lines here). */
+.content{padding:0 14px 20px;word-spacing:-.04em;letter-spacing:-.005em;text-wrap:wrap}
 h1{margin-top:24px;font-size:25px}
+.content .article-head{margin-top:28px}
+.content .article-head h1{font-size:27px}
+.content .article-head .deck{font-size:17px}
+.numbered{--num-w:2.2rem}
 h2{margin-top:26px;font-size:19px}
 h3{font-size:17px}
 pre>code{padding:9px 10px;font-size:12.5px}
 blockquote{margin-left:.2em}
-.table-wrap.wide{width:auto;margin:1em -14px;padding:0 14px;-webkit-overflow-scrolling:touch}
-.table-wrap.wide>table{min-width:calc(var(--cols) * 8em)}
+/* Every table uses the whole screen width; the outer cells line up with the text.
+   Tables with many columns (.many, utils/dev.js) keep readable columns and scroll sideways. */
+.table-wrap,.table-wrap.wide{width:auto;margin:1em -14px;padding:0;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.table-wrap>table,.table-wrap.wide>table{width:100%;min-width:0;font-size:.86em}
+.table-wrap.many>table{min-width:calc(var(--cols) * 7.5em)}
+th,td{padding:4px 7px}
+td,.table-wrap.tight th{-webkit-hyphens:manual;hyphens:manual}
+th:first-child,td:first-child{padding-left:14px}
+th:last-child,td:last-child{padding-right:14px}
 }
 
 @media print{

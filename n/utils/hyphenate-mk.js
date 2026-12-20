@@ -28,9 +28,10 @@ const WORD_MIN = 6;
 // Cyrillic runs; any other character (Latin, digits, hyphen, quotes) ends a word.
 const WORD = /[\u0400-\u04FF]+/g;
 
-// Text that keeps its words whole: headings, code, tables and the reference
-// list, which are set flush left, and the contents box.
-const SKIP = 'h1,h2,h3,h4,h5,h6,pre,code,kbd,samp,table,.toc,ol.refs,script,style,svg';
+// Text that keeps its words whole: headings, code, the reference list, which
+// is set flush left, and the contents box. Tables get soft hyphens too, but
+// main.css lets table words break at them only on phones.
+const SKIP = 'h1,h2,h3,h4,h5,h6,pre,code,kbd,samp,.toc,ol.refs,script,style,svg';
 
 const isVowel = c => c !== undefined && VOWELS.includes(c);
 

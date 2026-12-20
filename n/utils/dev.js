@@ -1,6 +1,6 @@
 ﻿import {marked} from './lib/marked-es6.js';
 import {hljs} from './lib/highlight-es6.js';
-import {hyphenateMacedonian, stripSoftHyphensOnCopy} from './hyphenate-mk.js';
+import {hyphenateMacedonian, stripSoftHyphensOnCopy} from './hyphenate-mk.js?v=4';
 
 marked.setOptions({
     langPrefix: '',
@@ -62,16 +62,18 @@ marked.setOptions({
     `;
 
     setBackLink(text);
+    buildArticleHead(content);
     markSectionNumbering(content);
     buildContentsTable();
     setupReferences(content, filename);
-    wrapTables(content);
     addIdeologyTooltips(content);
     await linkPeople(content, filename, text);
     if (macedonian) {
         hyphenateMacedonian(content);
         stripSoftHyphensOnCopy();
     }
+    // After hyphenation: a table's width depends on where its words may break.
+    wrapTables(content);
     followHash();
     // Web fonts change the layout once they load; land on the target again.
     if (document.fonts) document.fonts.ready.then(followHash);
@@ -114,6 +116,59 @@ function setBackLink(markdown) {
     button.textContent = `[ ← ${match[2]} ]`;
 }
 
+// A report opens with its title, a bold line that sums it up, and a paragraph
+// that starts with its date: "20 декември 2026 · Извештајот ...". These become
+// the page's header, where the date gets a line of its own, apart from the
+// title and from the text, and the contents box moves below the header.
+// Pages without such a summary line or date keep their usual layout.
+const MONTHS = {
+    'јануари': 1, 'февруари': 2, 'март': 3, 'април': 4, 'мај': 5, 'јуни': 6,
+    'јули': 7, 'август': 8, 'септември': 9, 'октомври': 10, 'ноември': 11, 'декември': 12,
+    january: 1, february: 2, march: 3, april: 4, may: 5, june: 6,
+    july: 7, august: 8, september: 9, october: 10, november: 11, december: 12,
+};
+
+function buildArticleHead(content) {
+    const title = content.querySelector(':scope > h1');
+    if (!title) return;
+
+    let deck = title.nextElementSibling;
+    const strong = deck && deck.tagName === 'P' && deck.children.length === 1 ? deck.firstElementChild : null;
+    if (!strong || strong.tagName !== 'STRONG' || deck.textContent.trim() !== strong.textContent.trim()) deck = null;
+
+    let dated = (deck || title).nextElementSibling;
+    const first = dated && dated.tagName === 'P' ? dated.firstChild : null;
+    const match = first && first.nodeType === Node.TEXT_NODE
+        ? first.textContent.match(/^\s*(\d{1,2})\.?\s+(\p{L}+)\s+(\d{4})\s*·\s*/u)
+        : null;
+    const month = match ? MONTHS[match[2].toLowerCase()] : 0;
+    if (!month) dated = null;
+    if (!deck && !dated) return;
+
+    const head = document.createElement('header');
+    head.className = 'article-head';
+    title.before(head);
+    head.appendChild(title);
+    if (deck) {
+        deck.classList.add('deck');
+        head.appendChild(deck);
+    }
+    if (dated) {
+        const [, day, name, year] = match;
+        const time = document.createElement('time');
+        time.dateTime = `${year}-${String(month).padStart(2, '0')}-${day.padStart(2, '0')}`;
+        time.textContent = `${day} ${name} ${year}`;
+        const line = document.createElement('p');
+        line.className = 'article-date';
+        line.appendChild(time);
+        head.appendChild(line);
+        first.textContent = first.textContent.slice(match[0].length);
+    }
+
+    const toc = document.getElementById('toc');
+    if (toc) head.after(toc);
+}
+
 // Number sections (1, 1.1, ...) on pages that read like a single document:
 // at most one title, at least two sections, and no hand-numbered headings.
 function markSectionNumbering(content) {
@@ -128,15 +183,17 @@ function markSectionNumbering(content) {
 
 // Put every table in a wrapper and mark as .wide the ones with WIDE_TABLE_COLS
 // or more columns and the ones too wide for the text column. In main.css a
-// wide table breaks out to the full window width on desktop, and gets a
-// readable minimum width and scrolls sideways on mobile.
+// wide table breaks out to the full window width on desktop. On mobile every
+// table takes the full screen width, and those with MANY_TABLE_COLS or more
+// columns (.many) keep a readable minimum width and scroll sideways.
 const WIDE_TABLE_COLS = 4;
+const MANY_TABLE_COLS = 5;
 
 function wrapTables(content) {
     const wraps = Array.from(content.querySelectorAll('table')).map(table => {
         const wrap = document.createElement('div');
         const cols = table.rows[0] ? table.rows[0].cells.length : 1;
-        wrap.className = 'table-wrap';
+        wrap.className = cols >= MANY_TABLE_COLS ? 'table-wrap many' : 'table-wrap';
         wrap.dataset.cols = cols;
         wrap.style.setProperty('--cols', cols);
         table.replaceWith(wrap);
@@ -150,10 +207,15 @@ function wrapTables(content) {
         // clientWidth leaves out the scrollbar, unlike 100vw.
         root.style.setProperty('--page-w', `${root.clientWidth}px`);
         for (const wrap of wraps) {
-            wrap.classList.remove('wide');
+            const table = wrap.firstElementChild;
+            wrap.classList.remove('wide', 'tight');
             const manyColumns = Number(wrap.dataset.cols) >= WIDE_TABLE_COLS;
-            const overflows = wrap.firstElementChild.offsetWidth > wrap.clientWidth + 1;
+            const overflows = table.offsetWidth > wrap.clientWidth + 1;
             wrap.classList.toggle('wide', manyColumns || overflows);
+            // A table that is still too wide may also break the words of its
+            // header row (main.css allows it on phones), so that it fits.
+            const stillOverflows = table.offsetWidth > wrap.clientWidth + 1;
+            wrap.classList.toggle('tight', stillOverflows && !wrap.classList.contains('many'));
         }
     };
 
