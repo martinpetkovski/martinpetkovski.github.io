@@ -37,7 +37,10 @@
 
     header p { margin: 0; }
 
-    article { margin-bottom: 48px; }
+    article { margin-bottom: 48px; scroll-margin-top: 24px; }
+
+    /* An article opened by a link such as /id/#clen-5 */
+    article:target h2 { text-decoration: underline; text-underline-offset: 6px; }
 
     h2 {
       margin: 0 0 20px;
@@ -60,10 +63,10 @@
   </style>
 </head>
 <body>
-  <main id="doctrine"></main>
+  <main id="ideology"></main>
 
   <script>
-    const container = document.querySelector("#doctrine");
+    const container = document.querySelector("#ideology");
 
     function escapeHtml(value) {
       return value.replace(/[&<>"']/g, character => ({
@@ -97,7 +100,7 @@
           if (headerOpen) html += "</header>";
           if (articleOpen) html += "</article>";
           articleNumber += 1;
-          html += `<article><h2>Член ${articleNumber}</h2>`;
+          html += `<article id="clen-${articleNumber}"><h2>Член ${articleNumber}</h2>`;
           headerOpen = false;
           articleOpen = true;
           continue;
@@ -120,16 +123,19 @@
       return html;
     }
 
-    fetch("doctrine.md", { cache: "no-cache" })
+    fetch("ideology.md", { cache: "no-cache" })
       .then(response => {
         if (!response.ok) throw new Error("Markdown could not be loaded.");
         return response.text();
       })
       .then(markdown => {
         container.innerHTML = parseMarkdown(markdown);
+        // The articles arrive after the page loads, so jump to #clen-N ourselves.
+        const target = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+        if (target) target.scrollIntoView();
       })
       .catch(() => {
-        container.innerHTML = "<p>Текстот на Доктрината не може да се вчита.</p>";
+        container.innerHTML = "<p>Текстот на македонската идеологија не може да се вчита.</p>";
       });
   </script>
 </body>
