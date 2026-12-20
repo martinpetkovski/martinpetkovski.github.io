@@ -1,5 +1,6 @@
 ﻿import {marked} from './lib/marked-es6.js';
 import {hljs} from './lib/highlight-es6.js';
+import {hyphenateMacedonian, stripSoftHyphensOnCopy} from './hyphenate-mk.js';
 
 marked.setOptions({
     langPrefix: '',
@@ -37,6 +38,13 @@ marked.setOptions({
     // Get text from response
     const text = await response.text();
 
+    // The shell is marked English; a page written mostly in Cyrillic is
+    // Macedonian, which matters for screen readers and for hyphenation.
+    const cyrillic = (text.match(/[\u0400-\u04FF]/g) || []).length;
+    const latin = (text.match(/[A-Za-z]/g) || []).length;
+    const macedonian = cyrillic > latin;
+    if (macedonian) document.documentElement.lang = 'mk';
+
     // Keep the shared site shell intact and replace only the article body.
     const content = document.getElementById('n-content');
     content.innerHTML = `
@@ -50,6 +58,10 @@ marked.setOptions({
     setupReferences(content, filename);
     wrapTables(content);
     addIdeologyTooltips(content);
+    if (macedonian) {
+        hyphenateMacedonian(content);
+        stripSoftHyphensOnCopy();
+    }
     followHash();
     // Web fonts change the layout once they load; land on the target again.
     if (document.fonts) document.fonts.ready.then(followHash);
@@ -205,7 +217,17 @@ async function setupReferences(content, page) {
 
     let summaries = {};
     const citations = Array.from(content.querySelectorAll('a[href^="#ref-"]'));
-    citations.forEach(a => a.classList.add('cite'));
+    citations.forEach(a => {
+        a.classList.add('cite');
+        // Keep a citation on the line of the word it belongs to, like LaTeX's
+        // ~\cite. In a run like [4], [7] the line may still break between them.
+        const before = a.previousSibling;
+        const inRun = before && /^[\s,;]*$/.test(before.data)
+            && before.previousSibling && before.previousSibling.matches?.('a[href^="#ref-"]');
+        if (before && before.nodeType === Node.TEXT_NODE && before.data.endsWith(' ') && !inRun) {
+            before.data = before.data.slice(0, -1) + '\u00A0';
+        }
+    });
     try {
         const response = await fetch(`./pages/${page}.refs.json`);
         if (response.ok) summaries = await response.json();

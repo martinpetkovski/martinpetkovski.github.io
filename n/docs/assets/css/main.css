@@ -10,7 +10,7 @@ body{margin:0;padding:0 0 64px;background:#ffffff;color:var(--ink);font:17px/1.6
 .home-btn:hover,.home-btn:focus-visible{color:var(--link);text-decoration:underline}
 
 /* Body text: justified, LaTeX-style paragraphs (indent instead of a gap) */
-.content{padding:0 20px 24px;text-align:justify;-webkit-hyphens:auto;hyphens:auto;counter-reset:fig}
+.content{padding:0 20px 24px;text-align:justify;-webkit-hyphens:auto;hyphens:auto;text-wrap:pretty;counter-reset:fig}
 .content p{margin:0}
 .content p+p{text-indent:1.5em}
 .content p:has(>img){text-indent:0;text-align:center}
