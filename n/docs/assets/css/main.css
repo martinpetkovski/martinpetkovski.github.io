@@ -32,9 +32,15 @@ h4,h5,h6{margin:18px 0 4px;font-size:17px;font-weight:600}
 .content .article-head{margin:40px 0 22px;text-align:left}
 .content .article-head h1{margin:0;font-size:34px;line-height:1.18;text-align:left;text-wrap:pretty}
 .content .article-head h1::after{content:none}
+/* A draft (<!-- draft --> in the markdown): a small label above the title */
+.content .article-head .article-status{display:inline-block;margin:0 0 14px;padding:2px 7px;border:1px solid currentColor;color:#9a5b00;font:500 12px/1.4 var(--mono);letter-spacing:.12em;text-indent:0;text-transform:uppercase}
 .content .article-head .deck{margin:16px 0 0;color:#333333;font-size:19px;line-height:1.5;text-align:left;text-indent:0;text-wrap:pretty;-webkit-hyphens:none;hyphens:none}
 .content .article-head .deck strong{font-weight:400}
-.content .article-head .article-date{margin:18px 0 0;color:var(--muted);font:13px/1.4 var(--mono);letter-spacing:.02em;text-indent:0}
+.content .article-head .article-byline{margin:18px 0 0;color:var(--muted);font:13px/1.4 var(--mono);letter-spacing:.02em;text-align:left;text-indent:0}
+.content .article-head .byline{color:var(--ink)}
+.content .article-head .byline,.content .article-head .article-byline time{white-space:nowrap}
+.content .article-head .byline a,.content .article-head .byline a:visited{color:inherit;text-decoration:none}
+.content .article-head .byline a:hover,.content .article-head .byline a:focus-visible{color:var(--link);text-decoration:underline}
 .content .article-head+.toc{margin-top:0}
 /* A report's own page (build-reports.mjs) holds its article in the HTML: with scripts
    on, it shows once utils/dev.js has laid it out, and after 3 s in any case */

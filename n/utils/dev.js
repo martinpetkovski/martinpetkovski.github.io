@@ -95,12 +95,16 @@ async function main() {
         const {marked} = await loadLibraries();
         content.innerHTML = tocBox(macedonian) + marked(text);
         setBackLink(text);
-        const title = content.querySelector('h1');
-        if (title) document.title = `${title.textContent.trim()} — najjak.com`;
     }
 
     const filename = page;
     buildArticleHead(content);
+    // The tab shows the title of a page that opens with one; a report's own
+    // page has its title in the HTML already.
+    const title = content.querySelector('.article-head > h1');
+    if (title && !content.hasAttribute('data-prerendered')) {
+        document.title = `${title.textContent.trim()} — najjak.com`;
+    }
     markSectionNumbering(content);
     buildContentsTable();
     setupReferences(content, filename);
@@ -156,11 +160,14 @@ function setBackLink(markdown) {
     button.textContent = `[ ← ${match[2]} ]`;
 }
 
-// A report opens with its title, a bold line that sums it up, and a paragraph
-// that starts with its date: "20 декември 2026 · Извештајот ...". These become
-// the page's header, where the date gets a line of its own, apart from the
-// title and from the text, and the contents box moves below the header.
-// Pages without such a summary line or date keep their usual layout.
+// A page that opens with its title (a # heading) gets a header that
+// holds the title, with the contents box below it. A report also has a bold
+// line that sums it up and a paragraph that starts with its date:
+// "20 декември 2026 · Извештајот ...". These join the header, where the
+// author and the date get a line of their own, apart from the title and from
+// the text. Pages without a title at the top keep their usual layout.
+// The reports are written by Martin Petkovski together with Claude agents.
+const AUTHOR = {mk: 'Мартин Петковски', en: 'Martin Petkovski', href: '/', with: 'Claude Agents'};
 const MONTHS = {
     'јануари': 1, 'февруари': 2, 'март': 3, 'април': 4, 'мај': 5, 'јуни': 6,
     'јули': 7, 'август': 8, 'септември': 9, 'октомври': 10, 'ноември': 11, 'декември': 12,
@@ -169,8 +176,8 @@ const MONTHS = {
 };
 
 function buildArticleHead(content) {
-    const title = content.querySelector(':scope > h1');
-    if (!title) return;
+    const title = Array.from(content.children).find(el => el.id !== 'toc');
+    if (!title || title.tagName !== 'H1') return;
 
     let deck = title.nextElementSibling;
     const strong = deck && deck.tagName === 'P' && deck.children.length === 1 ? deck.firstElementChild : null;
@@ -183,11 +190,20 @@ function buildArticleHead(content) {
         : null;
     const month = match ? MONTHS[match[2].toLowerCase()] : 0;
     if (!month) dated = null;
-    if (!deck && !dated) return;
 
     const head = document.createElement('header');
     head.className = 'article-head';
     title.before(head);
+    // A page that is not finished has <!-- draft --> in its markdown and is
+    // labelled as a draft above its title.
+    const draft = Array.from(content.childNodes).some(node =>
+        node.nodeType === Node.COMMENT_NODE && /^\s*draft\b/i.test(node.data));
+    if (draft) {
+        const status = document.createElement('p');
+        status.className = 'article-status';
+        status.textContent = document.documentElement.lang === 'mk' ? 'Нацрт' : 'Draft';
+        head.appendChild(status);
+    }
     head.appendChild(title);
     if (deck) {
         deck.classList.add('deck');
@@ -198,9 +214,16 @@ function buildArticleHead(content) {
         const time = document.createElement('time');
         time.dateTime = `${year}-${String(month).padStart(2, '0')}-${day.padStart(2, '0')}`;
         time.textContent = `${day} ${name} ${year}`;
+        const person = document.createElement('a');
+        person.href = AUTHOR.href;
+        person.rel = 'author';
+        person.textContent = document.documentElement.lang === 'mk' ? AUTHOR.mk : AUTHOR.en;
+        const author = document.createElement('span');
+        author.className = 'byline';
+        author.append(person, ` + ${AUTHOR.with}`);
         const line = document.createElement('p');
-        line.className = 'article-date';
-        line.appendChild(time);
+        line.className = 'article-byline';
+        line.append(author, ' · ', time);
         head.appendChild(line);
         first.textContent = first.textContent.slice(match[0].length);
     }

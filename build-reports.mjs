@@ -40,6 +40,8 @@ const AUTHOR = {
     id: `${SITE}/#martin`,
     name: 'Martin Petkovski',
     localName: 'Мартин Петковски',
+    // Shown on the reports and their images: they are written together with Claude agents.
+    byline: 'Мартин Петковски + Claude Agents',
     url: `${SITE}/`,
     twitter: '@misteriozen',
 };
@@ -60,7 +62,7 @@ const FORMATS = [
     {suffix: '-1x1', width: 1200, height: 1200},
 ];
 // Raise to redraw every image after a change to coverHtml().
-const COVER_DESIGN = 2;
+const COVER_DESIGN = 3;
 // WhatsApp leaves out preview images larger than this.
 const SHARE_IMAGE_LIMIT = 300 * 1024;
 
@@ -227,6 +229,8 @@ function parseReport(slug, markdown, backName) {
         refs: exists(sources[1]) ? `/${sources[1]}` : null,
         people: exists(sources[2]) && /<!--\s*people\s*-->/.test(markdown) ? `/${sources[2]}` : null,
         ideology: markdown.includes('](/id/#clen-'),
+        // <!-- draft --> marks a report that is not finished.
+        draft: /<!--\s*draft\b/i.test(markdown),
     };
 }
 
@@ -296,6 +300,7 @@ function reportPage(report, assets, section) {
                 articleSection: SECTION.name,
                 wordCount: report.wordCount,
                 isAccessibleForFree: true,
+                ...(report.draft ? {creativeWorkStatus: 'Draft'} : {}),
                 mainEntityOfPage: {'@id': url},
                 isPartOf: {'@id': `${SITE}${SECTION.path}#collection`},
             },
@@ -326,7 +331,7 @@ function reportPage(report, assets, section) {
         `<title>${escapeHtml(title)} — najjak.com</title>`,
         `<meta name="description" content="${escapeHtml(description)}">`,
         `<link rel="canonical" href="${url}">`,
-        `<meta name="author" content="${AUTHOR.name}">`,
+        `<meta name="author" content="${AUTHOR.byline}">`,
         '<meta name="robots" content="index,follow,max-snippet:-1,max-image-preview:large,max-video-preview:-1">',
         '<meta name="theme-color" content="#ffffff">',
         '<link rel="icon" type="image/png" href="/n/docs/assets/images/favicon.png">',
@@ -415,6 +420,11 @@ window.coverReady = (async () => {
     });
     const loaded = family => [...document.fonts].some(face =>
         face.family.replace(/"/g, '') === family && face.status === 'loaded' && hasCyrillic(face.unicodeRange));
+    // The footer line keeps one line: its type shrinks until the line fits.
+    const foot = document.querySelector('.foot');
+    for (let footSize = parseFloat(getComputedStyle(foot).fontSize); foot.scrollWidth > foot.clientWidth && footSize > 16; footSize--) {
+        foot.style.fontSize = (footSize - 1) + 'px';
+    }
     const title = document.getElementById('title');
     const box = title.parentElement;
     const room = box.clientHeight - parseFloat(getComputedStyle(box).paddingTop) * 2;
@@ -429,7 +439,6 @@ window.coverReady = (async () => {
         }
         if (title.offsetHeight <= room && title.scrollWidth <= box.clientWidth) break;
     }
-    const foot = document.querySelector('.foot');
     return {
         fonts: loaded('Source Serif 4') && loaded('IBM Plex Mono'),
         fits: size >= 30 && foot.scrollWidth <= foot.clientWidth,
@@ -641,13 +650,16 @@ async function updateSectionPage(reports, images, section) {
         '<meta name="robots" content="index,follow,max-snippet:-1,max-image-preview:large">',
         `<link rel="alternate" type="application/atom+xml" title="${escapeHtml(section.title)} — najjak.com" href="/${SECTION.feed}">`,
         ...shareTags({url, title: section.title, description: SECTION.description, image: images[0],
-            imageAlt: `${section.title} — ${AUTHOR.localName}, najjak.com`, type: 'website', lang: 'mk'}),
+            imageAlt: `${section.title} — ${AUTHOR.byline}, najjak.com`, type: 'website', lang: 'mk'}),
         `<script type="application/ld+json">${jsonLd(data)}</script>`,
     ];
 
     let html = section.html;
-    for (const {slug} of reports) {
+    for (const {slug, draft} of reports) {
         html = html.replaceAll(`href="/n/?${slug}"`, `href="${SECTION.path}${slug}/"`);
+        // A draft is labelled in the list, in front of its authors.
+        const entry = new RegExp(`(<li><a href="${SECTION.path}${slug}/">[^\n]*?<span class="meta">)(?:<span class="draft">[^<]*</span> )?`);
+        html = html.replace(entry, (_, start) => start + (draft ? '<span class="draft">Нацрт</span> ' : ''));
     }
     const block = /^([ \t]*)<!-- seo: written by build-reports\.mjs -->[\s\S]*?<!-- \/seo -->\r?\n/m;
     const indent = (html.match(block) || html.match(/^([ \t]*)<title>/m) || [, ''])[1];
@@ -724,13 +736,13 @@ try {
             console.warn(`  note: the description of ${report.slug} has ${report.description.length} characters; search results show about 155`);
         }
         report.images = await covers(report.dir, `${report.dir}/index.html`, {
-            label: SECTION.name, title: report.title, left: 'najjak.com', right: longDate(report.published),
+            label: report.draft ? `${SECTION.name} · Нацрт` : SECTION.name, title: report.title, left: 'najjak.com', right: `${AUTHOR.byline} · ${longDate(report.published)}`,
         }, report.url);
         await write(`${report.dir}/index.html`, reportPage(report, assets, section));
     }
 
     const sectionImages = await covers('istrazuvanja', SECTION.page, {
-        label: 'najjak.com', title: section.title, left: AUTHOR.localName, right: 'najjak.com/istrazuvanja',
+        label: 'najjak.com', title: section.title, left: AUTHOR.byline, right: 'najjak.com/istrazuvanja',
     }, `${SITE}${SECTION.path}`);
     await updateSectionPage(reports, sectionImages, section);
     const sectionChanged = latest(lastChanged([SECTION.page]), ...reports.map(report => report.modified));
