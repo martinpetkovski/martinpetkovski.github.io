@@ -58,6 +58,7 @@ marked.setOptions({
     setupReferences(content, filename);
     wrapTables(content);
     addIdeologyTooltips(content);
+    await linkPeople(content, filename, text);
     if (macedonian) {
         hyphenateMacedonian(content);
         stripSoftHyphensOnCopy();
@@ -178,7 +179,11 @@ async function addIdeologyTooltips(content) {
             const number = Number(link.hash.replace('#clen-', ''));
             const paragraphs = articles[number - 1];
             if (!paragraphs) return null;
-            return [tipTitle(`Член ${number}`), ...paragraphs.map(text => tipParagraph(text))];
+            return [
+                tipTitle(`Член ${number}`),
+                ...paragraphs.map(text => tipParagraph(text)),
+                tipSources([{href: link.href, label: `Основни принципи на македонската идеологија, чл. ${number}`, sameTab: true}]),
+            ];
         });
     }
 }
@@ -246,8 +251,74 @@ async function setupReferences(content, page) {
             const text = entry.textContent.replace(/[\s·]+$/, '');
             const parts = [tipTitle(`[${n}]`), tipParagraph(text)];
             if (summaries[n]) parts.push(tipParagraph(summaries[n], 'n-tip-summary'));
+            const sources = Array.from(li.querySelectorAll('a.ref-url, a.ref-archive'), a => ({
+                href: a.href,
+                label: a.classList.contains('ref-archive') ? 'архива' : siteLabel(a.href),
+            }));
+            if (sources.length) parts.push(tipSources(sources));
             return parts;
         });
+    }
+}
+
+// Names of people link to a Google search for them. A page opts in with
+// <!-- people --> and lists the names in pages/<page>.people.json: each key is
+// a full name, which is also what gets searched, and its array holds the other
+// forms the text uses for that person, such as the surname alone.
+const PEOPLE_SKIP = 'a,h1,h2,h3,h4,h5,h6,pre,code,.toc,ol.refs,script,style';
+
+async function linkPeople(content, page, markdown) {
+    if (!/<!--\s*people\s*-->/.test(markdown)) return;
+    let people;
+    try {
+        const response = await fetch(`./pages/${page}.people.json`);
+        if (!response.ok) return;
+        people = await response.json();
+    } catch {
+        return;
+    }
+
+    const searchFor = new Map();
+    for (const [name, forms] of Object.entries(people)) {
+        for (const form of [name, ...forms]) searchFor.set(form, name);
+    }
+    if (searchFor.size === 0) return;
+    // Longest forms first, so "Ненад Јовановиќ" wins over "Јовановиќ".
+    const alternatives = [...searchFor.keys()]
+        .sort((a, b) => b.length - a.length)
+        .map(form => form.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+'))
+        .join('|');
+    const pattern = new RegExp(`(?<![\\p{L}\\p{M}])(?:${alternatives})(?![\\p{L}\\p{M}])`, 'gu');
+    const english = document.documentElement.lang !== 'mk';
+
+    const walker = document.createTreeWalker(content, NodeFilter.SHOW_TEXT, {
+        acceptNode: node => node.parentElement.closest(PEOPLE_SKIP)
+            ? NodeFilter.FILTER_REJECT
+            : NodeFilter.FILTER_ACCEPT,
+    });
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+
+    for (const node of nodes) {
+        const text = node.data;
+        const matches = [...text.matchAll(pattern)];
+        if (matches.length === 0) continue;
+        const fragment = document.createDocumentFragment();
+        let last = 0;
+        for (const match of matches) {
+            const name = searchFor.get(match[0].replace(/\s+/g, ' '));
+            const link = document.createElement('a');
+            link.className = 'person';
+            link.href = `https://www.google.com/search?q=${encodeURIComponent(name)}`;
+            link.target = '_blank';
+            link.rel = 'noopener';
+            link.title = english ? `Search Google for ${name}` : `Пребарај „${name}“ на Google`;
+            link.textContent = match[0];
+            fragment.append(text.slice(last, match.index), link);
+            last = match.index + match[0].length;
+        }
+        fragment.append(text.slice(last));
+        node.replaceWith(fragment);
     }
 }
 
@@ -272,14 +343,47 @@ function shortUrl(href) {
     return label.length > 52 ? `${label.slice(0, 50)}…` : label;
 }
 
+// The site a link leads to, short enough for a tooltip: "france24.com/…".
+// A Wayback copy is named by the site it keeps: "slobodenpecat.mk/… (архива)".
+function siteLabel(href) {
+    let url;
+    try { url = new URL(href); } catch { return href; }
+    let suffix = '';
+    const kept = url.hostname === 'web.archive.org' && url.pathname.match(/^\/web\/[^/]+\/(https?:\/\/.+)$/);
+    if (kept) {
+        try {
+            url = new URL(kept[1]);
+            suffix = ' (архива)';
+        } catch {
+            // Not a page address; name the archive itself.
+        }
+    }
+    const host = url.hostname.replace(/^www\./, '');
+    const page = (url.pathname.replace(/\/$/, '') || url.search) ? '/…' : '';
+    return host + page + suffix;
+}
+
 function safeDecode(value) {
     try { return decodeURI(value); } catch { return value; }
 }
 
 // One tooltip shared by the whole page. attachTooltip(link, render) shows it
 // next to the link on hover or keyboard focus; render() returns its content
-// as a list of nodes, or null for none.
+// as a list of nodes, or null for none. The tooltip holds links to the source,
+// so it stays open while the pointer is on it and closes a moment after the
+// pointer leaves both it and the link.
 let sharedTip = null;
+let hideTimer = 0;
+
+function hideTooltip() {
+    clearTimeout(hideTimer);
+    if (sharedTip) sharedTip.hidden = true;
+}
+
+function hideTooltipSoon() {
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(hideTooltip, 300);
+}
 
 function getTooltip() {
     if (sharedTip) return sharedTip;
@@ -289,14 +393,18 @@ function getTooltip() {
     sharedTip.setAttribute('role', 'tooltip');
     sharedTip.hidden = true;
     document.body.appendChild(sharedTip);
-    const hide = () => { sharedTip.hidden = true; };
-    window.addEventListener('scroll', hide, {passive: true});
-    document.addEventListener('keydown', event => { if (event.key === 'Escape') hide(); });
+    sharedTip.addEventListener('mouseenter', () => clearTimeout(hideTimer));
+    sharedTip.addEventListener('mouseleave', hideTooltipSoon);
+    window.addEventListener('scroll', () => {
+        if (!sharedTip.matches(':hover')) hideTooltip();
+    }, {passive: true});
+    document.addEventListener('keydown', event => { if (event.key === 'Escape') hideTooltip(); });
     return sharedTip;
 }
 
 function attachTooltip(link, render) {
     const show = () => {
+        clearTimeout(hideTimer);
         const nodes = render();
         if (!nodes) return;
         const tip = getTooltip();
@@ -313,11 +421,29 @@ function attachTooltip(link, render) {
         tip.style.left = `${left}px`;
         tip.style.top = `${top}px`;
     };
-    const hide = () => { getTooltip().hidden = true; };
     link.addEventListener('mouseenter', show);
     link.addEventListener('focus', show);
-    link.addEventListener('mouseleave', hide);
-    link.addEventListener('blur', hide);
+    link.addEventListener('mouseleave', hideTooltipSoon);
+    link.addEventListener('blur', hideTooltipSoon);
+}
+
+// The links under a tooltip's text. Each source is {href, label}; external
+// ones open in a new tab, so the reader keeps their place in the article.
+function tipSources(sources) {
+    const row = document.createElement('p');
+    row.className = 'n-tip-source';
+    sources.forEach((source, i) => {
+        if (i > 0) row.append(' · ');
+        const a = document.createElement('a');
+        a.href = source.href;
+        a.textContent = source.label;
+        if (!source.sameTab) {
+            a.target = '_blank';
+            a.rel = 'noopener';
+        }
+        row.append(a);
+    });
+    return row;
 }
 
 function tipTitle(text) {

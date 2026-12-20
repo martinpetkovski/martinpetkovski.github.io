@@ -109,19 +109,25 @@ th{border-bottom:1px solid var(--ink);font-weight:700;text-align:left}
 th,td{padding:4px 12px;text-align:left;vertical-align:top;-webkit-hyphens:manual;hyphens:manual}
 
 /* Tooltip for ideology articles and citations (utils/dev.js) */
-.n-tip{position:fixed;z-index:10;max-width:min(380px,calc(100vw - 16px));padding:10px 12px;border:1px solid var(--ink);background:#ffffff;box-shadow:0 4px 14px rgba(0,0,0,.12);color:var(--ink);font:14px/1.5 var(--serif);text-align:left;pointer-events:none;-webkit-hyphens:manual;hyphens:manual}
+.n-tip{position:fixed;z-index:10;max-width:min(380px,calc(100vw - 16px));padding:10px 12px;border:1px solid var(--ink);background:#ffffff;box-shadow:0 4px 14px rgba(0,0,0,.12);color:var(--ink);font:14px/1.5 var(--serif);text-align:left;-webkit-hyphens:manual;hyphens:manual}
 .n-tip[hidden]{display:none}
 .content a[href^="/id/#clen-"]{white-space:nowrap}
 .n-tip-title{margin-bottom:4px;color:var(--muted);font:12px var(--mono)}
 .n-tip p{margin:0}
 .n-tip p+p{margin-top:.5em}
 .n-tip .n-tip-summary{padding-top:.5em;border-top:1px solid var(--hair);color:#333333}
+.n-tip .n-tip-source{color:var(--muted);font:12px/1.5 var(--mono);overflow-wrap:anywhere}
+.n-tip .n-tip-source a,.n-tip .n-tip-source a:visited{color:var(--link);text-decoration-color:var(--hair)}
+.n-tip .n-tip-source a:hover,.n-tip .n-tip-source a:focus-visible{text-decoration-color:currentColor}
 
 /* Citations and references in the style of a paper (utils/dev.js marks them) */
 a.cite{text-decoration:none;white-space:nowrap;font-variant-numeric:tabular-nums}
 a.cite::before{content:"["}
 a.cite::after{content:"]"}
 a.cite:hover,a.cite:focus-visible{text-decoration:underline}
+/* Names of people link to a web search; marked quietly so the text stays readable */
+a.person,a.person:visited{color:inherit;text-decoration:underline dotted;text-decoration-color:var(--rule);text-decoration-thickness:1px;text-underline-offset:3px}
+a.person:hover,a.person:focus-visible{color:var(--link);text-decoration-style:solid;text-decoration-color:currentColor}
 .content ol.refs{margin:.4em 0 1.2em;font-size:.86em;line-height:1.45;text-align:left;-webkit-hyphens:manual;hyphens:manual}
 .content ol.refs>li{margin:.35em 0;padding-left:3.3em;scroll-margin-top:1.5em}
 .content ol.refs>li::before{content:"[" attr(data-n) "]";width:2.8em;color:var(--muted);font-variant-numeric:tabular-nums}
