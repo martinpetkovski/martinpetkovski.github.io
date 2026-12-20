@@ -17,6 +17,13 @@ marked.setOptions({
     query = query.replace(/&?lang=(en|mk)/, '').replace(/&$/, '');
     let page = query || 'index';
 
+    // Pages that were renamed keep their old address working.
+    const renamed = {'sloboden-pecat-sporot-za-imeto': 'sloboden-pecat'};
+    if (renamed[page]) {
+        page = renamed[page];
+        history.replaceState(null, '', `?${page}${location.hash}`);
+    }
+
     // Try to load pages's markdown
     let filename = page;
     let response = await fetch(`./pages/${filename}.md`, {method: 'GET'});
