@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xml:lang="mk">
+  <title>Политички мислења и истражувања — najjak.com</title>
+  <subtitle>Политички мислења и истражувања на Мартин Петковски, засновани на јавно достапни извори и вреднувани според Основните принципи на македонската идеологија.</subtitle>
+  <link rel="self" type="application/atom+xml" href="https://www.najjak.com/istrazuvanja/feed.xml"/>
+  <link rel="alternate" type="text/html" href="https://www.najjak.com/istrazuvanja/"/>
+  <id>https://www.najjak.com/istrazuvanja/</id>
+  <updated>2026-12-20T00:00:00+01:00</updated>
+  <author><name>Martin Petkovski</name><uri>https://www.najjak.com/</uri></author>
+  <icon>https://www.najjak.com/n/docs/assets/images/favicon.png</icon>
+  <entry>
+    <title>Промената на името на Република Македонија е спротивна на македонската идеологија и нема легитимитет</title>
+    <link rel="alternate" type="text/html" href="https://www.najjak.com/istrazuvanja/promenata-na-imeto/"/>
+    <id>https://www.najjak.com/istrazuvanja/promenata-na-imeto/</id>
+    <published>2026-12-20T00:00:00+01:00</published>
+    <updated>2026-12-20T00:00:00+01:00</updated>
+    <summary>Преспанскиот договор и уставните амандмани наспроти македонската идеологија, и анализа на легитимитетот на секој чекор од промената на името, 2015–2019.</summary>
+  </entry>
+  <entry>
+    <title>„Слободен печат“ ја туркаше промената на името на Република Македонија</title>
+    <link rel="alternate" type="text/html" href="https://www.najjak.com/istrazuvanja/sloboden-pecat/"/>
+    <id>https://www.najjak.com/istrazuvanja/sloboden-pecat/</id>
+    <published>2026-12-20T00:00:00+01:00</published>
+    <updated>2026-12-20T00:00:00+01:00</updated>
+    <summary>Уредувачка политика, пристрасност и финансирање на дневникот „Слободен печат“ (slobodenpecat.mk), 2013–2026, со посебен осврт на спорот за името</summary>
+  </entry>
+</feed>

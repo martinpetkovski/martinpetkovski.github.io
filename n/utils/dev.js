@@ -1,67 +1,105 @@
-﻿import {marked} from './lib/marked-es6.js';
-import {hljs} from './lib/highlight-es6.js';
-import {hyphenateMacedonian, stripSoftHyphensOnCopy} from './hyphenate-mk.js?v=4';
+﻿import {hyphenateMacedonian, stripSoftHyphensOnCopy} from './hyphenate-mk.js?v=4';
 
-marked.setOptions({
-    langPrefix: '',
-    highlight: function(code) {
-        return hljs.highlightAuto(code).value;
-    },
-});
+// The markdown pages, for the viewer (/n/?page) and for the reports' own
+// pages (/istrazuvanja/<page>/) alike.
+const PAGES = '/n/pages/';
 
-(async function() {
+// marked and highlight.js, loaded only by the pages that need them.
+let libraries = null;
+function loadLibraries() {
+    libraries ??= Promise.all([import('./lib/marked-es6.js'), import('./lib/highlight-es6.js')])
+        .then(([{marked}, {hljs}]) => {
+            marked.setOptions({langPrefix: '', highlight: code => hljs.highlightAuto(code).value});
+            return {marked, hljs};
+        });
+    return libraries;
+}
 
-    // The page is the one bare word in the address: ?sloboden-pecat. Links
-    // shared elsewhere pick up parameters of their own, such as Facebook's
-    // fbclid or utm_source, and older links may carry lang; any key=value
-    // part is ignored.
-    const words = location.search.substring(1).split('&')
-        .filter(part => part && !part.includes('='));
-    let page = words.length > 0 ? safeDecode(words[0]) : 'index';
+const tocBox = macedonian =>
+    `<div id="toc" class="toc" aria-label="${macedonian ? 'Содржина' : 'Contents'}" hidden></div>`;
 
-    // Pages that were renamed keep their old address working.
-    const renamed = {'sloboden-pecat-sporot-za-imeto': 'sloboden-pecat'};
-    if (renamed[page]) page = renamed[page];
-
-    // Show the page's own address, so a link copied from it is clean.
-    if (page !== 'index' && location.search !== `?${page}`) {
-        history.replaceState(null, '', `?${page}${location.hash}`);
-    }
-
-    // The viewer has no front page of its own: without a page, or with one
-    // that does not exist, it leads to the list of reports.
-    const frontPage = '/istrazuvanja/';
-    if (page === 'index') {
-        location.replace(frontPage);
-        return;
-    }
-
-    // Try to load pages's markdown
-    const filename = page;
-    const response = await fetch(`./pages/${filename}.md`, {method: 'GET'});
-    if (!response.ok) {
-        location.replace(frontPage);
-        return;
-    }
-
-    // Get text from response
-    const text = await response.text();
-
-    // The shell is marked English; a page written mostly in Cyrillic is
-    // Macedonian, which matters for screen readers and for hyphenation.
-    const cyrillic = (text.match(/[\u0400-\u04FF]/g) || []).length;
-    const latin = (text.match(/[A-Za-z]/g) || []).length;
-    const macedonian = cyrillic > latin;
-    if (macedonian) document.documentElement.lang = 'mk';
-
-    // Keep the shared site shell intact and replace only the article body.
+// Runs at the end of this file, once every constant below is defined.
+async function main() {
     const content = document.getElementById('n-content');
-    content.innerHTML = `
-        <div id="toc" class="toc" aria-label="${macedonian ? 'Содржина' : 'Contents'}" hidden></div>
-        ${marked(text)}
-    `;
+    let page, text, macedonian;
 
-    setBackLink(text);
+    if (content.hasAttribute('data-prerendered')) {
+        // A report's own page, built by build-reports.mjs, already holds the
+        // article, for search engines and link previews; it only needs laying out.
+        page = content.dataset.page;
+        // Links shared elsewhere pick up parameters such as Facebook's fbclid;
+        // show the page's own address, so a link copied from it is clean.
+        if (location.search) history.replaceState(null, '', location.pathname + location.hash);
+        macedonian = document.documentElement.lang === 'mk';
+        // marked keeps HTML comments, such as <!-- people -->.
+        text = content.innerHTML;
+        content.insertAdjacentHTML('afterbegin', tocBox(macedonian));
+        const code = content.querySelectorAll('pre > code');
+        if (code.length > 0) {
+            const {hljs} = await loadLibraries();
+            code.forEach(block => { block.innerHTML = hljs.highlightAuto(block.textContent).value; });
+        }
+    } else {
+        // The page is the one bare word in the address: ?sloboden-pecat. Links
+        // shared elsewhere pick up parameters of their own, such as Facebook's
+        // fbclid or utm_source, and older links may carry lang; any key=value
+        // part is ignored.
+        const words = location.search.substring(1).split('&')
+            .filter(part => part && !part.includes('='));
+        page = words.length > 0 ? safeDecode(words[0]) : 'index';
+
+        // Pages that were renamed keep their old address working.
+        const renamed = {'sloboden-pecat-sporot-za-imeto': 'sloboden-pecat'};
+        if (renamed[page]) page = renamed[page];
+
+        // Show the page's own address, so a link copied from it is clean.
+        if (page !== 'index' && location.search !== `?${page}`) {
+            history.replaceState(null, '', `?${page}${location.hash}`);
+        }
+
+        // The viewer has no front page of its own: without a page, or with one
+        // that does not exist, it leads to the list of reports.
+        const frontPage = '/istrazuvanja/';
+        if (page === 'index') {
+            location.replace(frontPage);
+            return;
+        }
+
+        loadLibraries();
+        const response = await fetch(`${PAGES}${page}.md`);
+        if (!response.ok) {
+            location.replace(frontPage);
+            return;
+        }
+        text = await response.text();
+
+        // A report in Истражувања has a page of its own (build-reports.mjs),
+        // which search engines and link previews read: lead there.
+        if (/^[a-z0-9-]+$/.test(page) && /<!--\s*back:\s*\/istrazuvanja\/\s/.test(text)) {
+            const own = `/istrazuvanja/${page}/`;
+            const check = await fetch(own, {method: 'HEAD'}).catch(() => null);
+            if (check && check.ok) {
+                location.replace(own + location.hash);
+                return;
+            }
+        }
+
+        // The shell is marked English; a page written mostly in Cyrillic is
+        // Macedonian, which matters for screen readers and for hyphenation.
+        const cyrillic = (text.match(/[\u0400-\u04FF]/g) || []).length;
+        const latin = (text.match(/[A-Za-z]/g) || []).length;
+        macedonian = cyrillic > latin;
+        if (macedonian) document.documentElement.lang = 'mk';
+
+        // Keep the shared site shell intact and replace only the article body.
+        const {marked} = await loadLibraries();
+        content.innerHTML = tocBox(macedonian) + marked(text);
+        setBackLink(text);
+        const title = content.querySelector('h1');
+        if (title) document.title = `${title.textContent.trim()} — najjak.com`;
+    }
+
+    const filename = page;
     buildArticleHead(content);
     markSectionNumbering(content);
     buildContentsTable();
@@ -74,6 +112,8 @@ marked.setOptions({
     }
     // After hyphenation: a table's width depends on where its words may break.
     wrapTables(content);
+    // A report's own page keeps its article hidden until here (main.css).
+    content.classList.add('ready');
     followHash();
     // Web fonts change the layout once they load; land on the target again.
     if (document.fonts) document.fonts.ready.then(followHash);
@@ -84,7 +124,7 @@ marked.setOptions({
     if (opinionsList) {
         // Fetch principles to get opinions
         let principlesFile = 'principles';
-        const pRes = await fetch(`./pages/${principlesFile}.md`);
+        const pRes = await fetch(`${PAGES}${principlesFile}.md`);
         if (pRes.ok) {
             const pText = await pRes.text();
             const opinions = extractOpinions(pText);
@@ -104,7 +144,7 @@ marked.setOptions({
             });
         }
     }
-})();
+}
 
 // A page can send its back link somewhere other than the home page with a
 // comment such as <!-- back: /istrazuvanja/ Истражувања --> in its markdown.
@@ -305,7 +345,7 @@ async function setupReferences(content, page) {
         }
     });
     try {
-        const response = await fetch(`./pages/${page}.refs.json`);
+        const response = await fetch(`${PAGES}${page}.refs.json`);
         if (response.ok) summaries = await response.json();
     } catch {
         // Summaries are optional; the reference itself is still shown.
@@ -342,7 +382,7 @@ async function linkPeople(content, page, markdown) {
     if (!/<!--\s*people\s*-->/.test(markdown)) return;
     let people;
     try {
-        const response = await fetch(`./pages/${page}.people.json`);
+        const response = await fetch(`${PAGES}${page}.people.json`);
         if (!response.ok) return;
         people = await response.json();
     } catch {
@@ -658,3 +698,5 @@ function extractOpinions(markdown) {
     }
     return opinions;
 }
+
+main();

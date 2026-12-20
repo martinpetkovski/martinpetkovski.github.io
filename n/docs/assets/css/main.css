@@ -36,6 +36,10 @@ h4,h5,h6{margin:18px 0 4px;font-size:17px;font-weight:600}
 .content .article-head .deck strong{font-weight:400}
 .content .article-head .article-date{margin:18px 0 0;color:var(--muted);font:13px/1.4 var(--mono);letter-spacing:.02em;text-indent:0}
 .content .article-head+.toc{margin-top:0}
+/* A report's own page (build-reports.mjs) holds its article in the HTML: with scripts
+   on, it shows once utils/dev.js has laid it out, and after 3 s in any case */
+html.js .content[data-prerendered]:not(.ready){visibility:hidden;animation:n-show 0s 3s forwards}
+@keyframes n-show{to{visibility:visible}}
 
 /* Section numbering (added by dev.js when a page suits it). Section and
    subsection numbers share one column, so all heading texts start on one line. */

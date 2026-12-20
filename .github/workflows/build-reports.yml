@@ -1,0 +1,57 @@
+name: Build report pages
+
+# Rebuilds the reports' own pages, share images, sitemap entries and feed
+# (build-reports.mjs) when a report or what its pages are built from changes,
+# and commits the result. Nothing is committed when the pages were already
+# built before the push. "Deploy" runs again once this finishes.
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'n/pages/**'
+      - 'n/index.html'
+      - 'n/utils/dev.js'
+      - 'istrazuvanja/index.html'
+      - 'build-reports.mjs'
+  workflow_dispatch:
+
+concurrency:
+  group: build-reports
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          # The pages' dates come from the history of their markdown.
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Build the report pages
+        run: node build-reports.mjs
+
+      - name: Commit and push if changed
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git add istrazuvanja sitemap.xml
+          if git diff --staged --quiet; then
+            echo "The pages were already up to date."
+            exit 0
+          fi
+          git commit -m "Build report pages"
+          git pull --rebase
+          git push
