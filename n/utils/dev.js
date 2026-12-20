@@ -25,14 +25,20 @@ marked.setOptions({
         history.replaceState(null, '', `?${page}${location.hash}`);
     }
 
-    // Try to load pages's markdown
-    let filename = page;
-    let response = await fetch(`./pages/${filename}.md`, {method: 'GET'});
+    // The viewer has no front page of its own: without a page, or with one
+    // that does not exist, it leads to the list of reports.
+    const frontPage = '/istrazuvanja/';
+    if (page === 'index') {
+        location.replace(frontPage);
+        return;
+    }
 
-    // If not found, fallback to index
+    // Try to load pages's markdown
+    const filename = page;
+    const response = await fetch(`./pages/${filename}.md`, {method: 'GET'});
     if (!response.ok) {
-         filename = 'index';
-         response = await fetch(`./pages/${filename}.md`, {method: 'GET'});
+        location.replace(frontPage);
+        return;
     }
 
     // Get text from response
@@ -48,7 +54,7 @@ marked.setOptions({
     // Keep the shared site shell intact and replace only the article body.
     const content = document.getElementById('n-content');
     content.innerHTML = `
-        <div id="toc" class="toc" aria-label="Contents" hidden></div>
+        <div id="toc" class="toc" aria-label="${macedonian ? 'Содржина' : 'Contents'}" hidden></div>
         ${marked(text)}
     `;
 
@@ -529,7 +535,7 @@ function buildContentsTable() {
 
     const title = document.createElement('div');
     title.className = 'toc-title';
-    title.textContent = 'Contents';
+    title.textContent = document.documentElement.lang === 'mk' ? 'Содржина' : 'Contents';
 
     const toggle = document.createElement('button');
     toggle.type = 'button';
