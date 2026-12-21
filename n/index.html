@@ -12,12 +12,17 @@
         <!-- Cloudflare and browsers keep scripts and styles for hours: when
              main.css or a script in utils/ changes, raise ?v= here and on the
              hyphenate-mk.js import in utils/dev.js, so visitors get the new files. -->
-        <link href="docs/assets/css/main.css?v=9" rel="stylesheet">
+        <link href="docs/assets/css/main.css?v=10" rel="stylesheet">
+        <!-- Shows the loading indicator until utils/dev.js has laid out the page (main.css). -->
+        <script>document.documentElement.classList.add('js')</script>
+        <!-- Download the viewer's modules together, not one after another. -->
+        <link rel="modulepreload" href="./utils/hyphenate-mk.js?v=4">
+        <link rel="modulepreload" href="./utils/lib/marked-es6.js">
     </head>
     <body>
         <div class="page">
             <header class="topbar"><a class="home-btn" href="/index.html">[ ← Back to NAJJAK.COM ]</a></header>
-            <main id="n-content" class="content"><script type="module" src="./utils/dev.js?v=9"></script></main>
+            <main id="n-content" class="content"><script type="module" src="./utils/dev.js?v=10"></script></main>
         </div>
     </body>
 </html>

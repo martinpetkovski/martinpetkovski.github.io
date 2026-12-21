@@ -4,15 +4,29 @@
 // pages (/istrazuvanja/<page>/) alike.
 const PAGES = '/n/pages/';
 
-// marked and highlight.js, loaded only by the pages that need them.
-let libraries = null;
-function loadLibraries() {
-    libraries ??= Promise.all([import('./lib/marked-es6.js'), import('./lib/highlight-es6.js')])
-        .then(([{marked}, {hljs}]) => {
-            marked.setOptions({langPrefix: '', highlight: code => hljs.highlightAuto(code).value});
-            return {marked, hljs};
-        });
-    return libraries;
+// marked, loaded only by the viewer, which renders the markdown itself.
+let markedLibrary = null;
+function loadMarked() {
+    markedLibrary ??= import('./lib/marked-es6.js').then(({marked}) => {
+        marked.setOptions({langPrefix: ''});
+        return marked;
+    });
+    return markedLibrary;
+}
+
+// highlight.js, loaded only by pages with code blocks. A block whose fence
+// names a language highlight.js knows (```css) is highlighted as that
+// language; the others are guessed, which tries every language and is slower.
+async function highlightCode(content) {
+    const blocks = content.querySelectorAll('pre > code');
+    if (blocks.length === 0) return;
+    const {hljs} = await import('./lib/highlight-es6.js');
+    for (const block of blocks) {
+        const language = block.className.trim();
+        block.innerHTML = language && hljs.getLanguage(language)
+            ? hljs.highlight(language, block.textContent).value
+            : hljs.highlightAuto(block.textContent).value;
+    }
 }
 
 const tocBox = macedonian =>
@@ -34,11 +48,6 @@ async function main() {
         // marked keeps HTML comments, such as <!-- people -->.
         text = content.innerHTML;
         content.insertAdjacentHTML('afterbegin', tocBox(macedonian));
-        const code = content.querySelectorAll('pre > code');
-        if (code.length > 0) {
-            const {hljs} = await loadLibraries();
-            code.forEach(block => { block.innerHTML = hljs.highlightAuto(block.textContent).value; });
-        }
     } else {
         // The page is the one bare word in the address: ?sloboden-pecat. Links
         // shared elsewhere pick up parameters of their own, such as Facebook's
@@ -65,7 +74,8 @@ async function main() {
             return;
         }
 
-        loadLibraries();
+        // Load marked while the page itself downloads.
+        loadMarked();
         const response = await fetch(`${PAGES}${page}.md`);
         if (!response.ok) {
             location.replace(frontPage);
@@ -92,11 +102,12 @@ async function main() {
         if (macedonian) document.documentElement.lang = 'mk';
 
         // Keep the shared site shell intact and replace only the article body.
-        const {marked} = await loadLibraries();
+        const marked = await loadMarked();
         content.innerHTML = tocBox(macedonian) + marked(text);
         setBackLink(text);
     }
 
+    await highlightCode(content);
     const filename = page;
     buildArticleHead(content);
     // The tab shows the title of a page that opens with one; a report's own
@@ -722,4 +733,9 @@ function extractOpinions(markdown) {
     return opinions;
 }
 
-main();
+// The article stays hidden behind the loading indicator until main() marks it
+// ready (main.css); if anything fails on the way, show what there is.
+main().catch(error => {
+    console.error(error);
+    document.getElementById('n-content').classList.add('ready');
+});

@@ -42,10 +42,17 @@ h4,h5,h6{margin:18px 0 4px;font-size:17px;font-weight:600}
 .content .article-head .byline a,.content .article-head .byline a:visited{color:inherit;text-decoration:none}
 .content .article-head .byline a:hover,.content .article-head .byline a:focus-visible{color:var(--link);text-decoration:underline}
 .content .article-head+.toc{margin-top:0}
-/* A report's own page (build-reports.mjs) holds its article in the HTML: with scripts
-   on, it shows once utils/dev.js has laid it out, and after 3 s in any case */
-html.js .content[data-prerendered]:not(.ready){visibility:hidden;animation:n-show 0s 3s forwards}
+/* With scripts on, the article shows once utils/dev.js has laid it out; until then a
+   loading indicator spins in its place. A report's own page (build-reports.mjs) holds
+   its article in the HTML and shows it after 3 s in any case, without the indicator */
+html.js .content:not(.ready){visibility:hidden}
+html.js .content:not(.ready)::before{content:"";display:block;visibility:visible;width:28px;height:28px;margin:96px auto;border:2px solid var(--hair);border-top-color:var(--ink);border-radius:50%;animation:n-spin .8s linear infinite}
+html.js .content[data-prerendered]:not(.ready){animation:n-show 0s 3s forwards}
+html.js .content[data-prerendered]:not(.ready)::before{animation:n-spin .8s linear infinite,n-hide 0s 3s forwards}
 @keyframes n-show{to{visibility:visible}}
+@keyframes n-hide{to{visibility:hidden;height:0;margin:0;border-width:0}}
+@keyframes n-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){html.js .content:not(.ready)::before{animation-duration:3s}}
 
 /* Section numbering (added by dev.js when a page suits it). Section and
    subsection numbers share one column, so all heading texts start on one line. */
