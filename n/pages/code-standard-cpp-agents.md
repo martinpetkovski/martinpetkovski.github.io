@@ -1,6 +1,6 @@
 # Unreal Engine C++ Code Standard for AI Agents
 
-Every rule below is mandatory for AI agents, and each comes with an example that follows it. Follow Epic's [Unreal Engine coding standard](https://dev.epicgames.com/documentation/en-us/unreal-engine/epic-cplusplus-coding-standard-for-unreal-engine); the rules below add to it, and where the two differ, the rules below win. The reasoning behind the rules is in the human version: [C++ Code Standard](https://www.najjak.com/n/?code-standard-cpp).
+Every rule below is mandatory for AI agents, and each comes with an example that follows it. Follow Epic's [Unreal Engine coding standard](https://dev.epicgames.com/documentation/en-us/unreal-engine/epic-cplusplus-coding-standard-for-unreal-engine); the rules below add to it, and where the two differ, the rules below win.
 
 ## 1. Scope and process
 
@@ -60,7 +60,7 @@ You may rename the local variables and arguments of a function you are changing.
 
 ### 1.5 Only write what is used
 
-Add only code that is used now. Something is used when code or a Blueprint in the project calls, reads or binds to it, or when the task explicitly asks for it. Functions, member variables, arguments, classes, files, enum members, settings, virtual functions, delegates and placeholder implementations that nothing uses yet are not allowed. You can't see Blueprints: treat anything with a Blueprint or editor specifier (`BlueprintCallable`, `BlueprintPure`, `BlueprintReadOnly`, `BlueprintReadWrite`, `BlueprintAssignable`, `BlueprintImplementableEvent`, `BlueprintNativeEvent`, `EditAnywhere`, `EditDefaultsOnly`, `EditInstanceOnly`, `VisibleAnywhere`, `VisibleDefaultsOnly`) as used, and add these specifiers only when the task asks for Blueprint or editor access. Example task: "Add a function that returns the vehicle's range, and show it in the HUD."
+Add only code that is used now. Something is used when code or a Blueprint in the project calls, reads or binds to it, or when the task explicitly asks for it. Functions, member variables, arguments, classes, files, enum members, settings, virtual functions, delegates and placeholder implementations that nothing uses yet are not allowed. If you can't see Blueprints: treat anything with a Blueprint or editor specifier (`BlueprintCallable`, `BlueprintPure`, `BlueprintReadOnly`, `BlueprintReadWrite`, `BlueprintAssignable`, `BlueprintImplementableEvent`, `BlueprintNativeEvent`, `EditAnywhere`, `EditDefaultsOnly`, `EditInstanceOnly`, `VisibleAnywhere`, `VisibleDefaultsOnly`) as used, and add these specifiers only when the task asks for Blueprint or editor access. Example task: "Add a function that returns the vehicle's range, and show it in the HUD."
 
 ```diff
 +float GetRange() const;
@@ -392,6 +392,15 @@ void FGarage::RepairNearestVehicle()
 		Vehicle->Repair();
 	}
 }
+```
+
+### 4.10 Reuse existing functions
+
+Before you write new logic, look for a function in the project or in Unreal Engine (`FMath`, `Algo`, `FString`, `TArray` and others) that already does it, and call that function instead of writing the logic again. Reuse a function only when it does exactly what the task needs; don't change an existing function's behavior to fit a new caller. When code you add would repeat the same logic in more than one place, put it in one helper function (rule 4.5) and call it from each place.
+
+```diff
+-	const float ClampedSpeed = Speed < 0.0f ? 0.0f : (Speed > gMaxSpeed ? gMaxSpeed : Speed);
++	const float ClampedSpeed = FMath::Clamp(Speed, 0.0f, gMaxSpeed);
 ```
 
 ## 5. const correctness
